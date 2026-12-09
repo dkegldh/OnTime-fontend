@@ -112,9 +112,11 @@ src/
 
 ## 작업 방식
 
+- 작업은 `/work-issue <작업 내용 | 브랜치명 | #이슈번호>` 로 시작합니다. 자세한 절차는 그 스킬(`.claude/skills/work-issue`)에 있습니다.
 - 이슈 → `develop` 에서 `{type}/{이슈번호}-{요약}` 브랜치 → 구현 → 셀프 리뷰 → lint/build → PR(`--base develop`)
+- 이슈는 `.github/ISSUE_TEMPLATE/` 의 템플릿(제목 접두어 `[FEAT]`, `[BUG]` 등), PR은 `.github/PULL_REQUEST_TEMPLATE.md` 로 씁니다.
 - 이슈를 만들기 전에 제목과 본문을 먼저 보여주고 확인을 받습니다.
-- 커밋 메시지: Conventional Commits, 설명은 한국어 (예: `feat: 회차 상세 화면 추가 (#5)`)
+- 커밋 메시지와 PR 제목: Conventional Commits, 설명은 한국어 (예: `feat: 회차 상세 화면 추가 (#5)`)
 
 ## 하지 말 것
 
