@@ -28,5 +28,5 @@ dist-ssr
 .env.local
 .env.*.local
 
-# Claude Code 개인 설정 (Impeccable hook도 여기 들어 있음)
-.claude/settings.local.json
+# Claude Code 로컬 설정, 스킬, 에이전트
+.claude/
