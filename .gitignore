@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 환경 변수
+.env
+.env.local
+.env.*.local
+
+# Claude Code 로컬 설정, 스킬, 에이전트
+.claude/
