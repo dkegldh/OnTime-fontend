@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# 환경 변수
+.env
+.env.local
+.env.*.local
+
+# Claude Code 개인 설정 (Impeccable hook도 여기 들어 있음)
+.claude/settings.local.json
