@@ -1,9 +1,10 @@
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createAppRoutes } from './routes'
+
+const router = createBrowserRouter(createAppRoutes())
+
 function App() {
-  return (
-    <main>
-      <h1>OnTime</h1>
-    </main>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App
