@@ -1,3 +1,4 @@
+import { secondaryAction } from '../components/actionStyles'
 import { PageTitle } from '../components/PageTitle'
 import { useLogout } from '../hooks/useLogout'
 import { useMe } from '../hooks/useMe'
@@ -10,7 +11,7 @@ export default function HomePage() {
   return (
     <section className="flex flex-col gap-4">
       <PageTitle title="홈" />
-      <h1 className="text-xl font-bold">OnTime</h1>
+      <h1 className="font-sign text-3xl font-bold tracking-[-0.02em]">OnTime</h1>
       {me.isPending && <p role="status">내 정보를 불러오고 있어요.</p>}
       {me.isError && <p role="alert">{me.error.message}</p>}
       {me.isSuccess && <p>{me.data.nickname}님, 반가워요.</p>}
@@ -18,7 +19,7 @@ export default function HomePage() {
         type="button"
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
-        className="min-h-11 self-start underline"
+        className={`self-start ${secondaryAction}`}
       >
         로그아웃
       </button>

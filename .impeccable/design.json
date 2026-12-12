@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T00:00:00Z",
+  "title": "Design System: OnTime",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "종이",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "바깥 회녹",
+        "canonical": "#f3f4f2",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#3f403f",
+          "#5d5e5d",
+          "#80807f",
+          "#a4a5a3",
+          "#cacbc9",
+          "#eeeeee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "가는 선",
+        "canonical": "#dcdedb",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242423",
+          "#3f403f",
+          "#5d5e5c",
+          "#7f817e",
+          "#a3a5a3",
+          "#c9cbc8",
+          "#eeefed"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "먹색",
+        "canonical": "#222428",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222427",
+          "#3e4044",
+          "#5c5e61",
+          "#7e8084",
+          "#a3a5a8",
+          "#c9cacd",
+          "#eeeeef"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "연먹",
+        "canonical": "#565a60",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3d4045",
+          "#5a5e64",
+          "#7d8086",
+          "#a2a5a9",
+          "#c8cbce",
+          "#eeeef0"
+        ]
+      },
+      "line": {
+        "role": "primary",
+        "displayName": "2호선 초록",
+        "canonical": "#00a84d",
+        "tonalRamp": [
+          "#001003",
+          "#002f06",
+          "#005114",
+          "#00732b",
+          "#009b44",
+          "#48c06c",
+          "#82e499",
+          "#d8f9dd"
+        ]
+      },
+      "line-ink": {
+        "role": "primary",
+        "displayName": "짙은 노선 초록",
+        "canonical": "#00703a",
+        "tonalRamp": [
+          "#010f05",
+          "#002e10",
+          "#004f23",
+          "#02713b",
+          "#499262",
+          "#7ab58b",
+          "#aad8b6",
+          "#e4f3e8"
+        ]
+      },
+      "moving": {
+        "role": "secondary",
+        "displayName": "이동 중 파랑",
+        "canonical": "#2a62d4",
+        "tonalRamp": [
+          "#020a20",
+          "#041e57",
+          "#0d378d",
+          "#2155be",
+          "#467be4",
+          "#73a3fd",
+          "#a2cbff",
+          "#e1efff"
+        ]
+      },
+      "focus": {
+        "role": "secondary",
+        "displayName": "포커스 파랑",
+        "canonical": "#2a62d4",
+        "tonalRamp": [
+          "#020a20",
+          "#041e57",
+          "#0d378d",
+          "#2155be",
+          "#467be4",
+          "#73a3fd",
+          "#a2cbff",
+          "#e1efff"
+        ]
+      },
+      "late": {
+        "role": "tertiary",
+        "displayName": "지각 빨강",
+        "canonical": "#cc3329",
+        "tonalRamp": [
+          "#1c0202",
+          "#4c0000",
+          "#7c0304",
+          "#aa211a",
+          "#d7483b",
+          "#f67a6b",
+          "#ffa99a",
+          "#ffe4de"
+        ]
+      },
+      "arrived": {
+        "role": "tertiary",
+        "displayName": "도착 초록",
+        "canonical": "#00a84d",
+        "tonalRamp": [
+          "#001003",
+          "#002f06",
+          "#005114",
+          "#00732b",
+          "#009b44",
+          "#48c06c",
+          "#82e499",
+          "#d8f9dd"
+        ]
+      },
+      "ready": {
+        "role": "tertiary",
+        "displayName": "출발 전 회색",
+        "canonical": "#8a8f95",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#222427",
+          "#3d4044",
+          "#5a5e63",
+          "#7c8186",
+          "#a0a5ab",
+          "#c7cbd0",
+          "#edeff0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "OnTime 워드마크. Barlow 700."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "상태 화면 제목."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "한 줄 소개, ink-soft."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "노선 위 멤버 이름."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "일반 문장."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "상태 문구, 안내."
+      },
+      "time": {
+        "displayName": "Time",
+        "purpose": "HH:mm 시각, Barlow 고정폭 숫자."
+      }
+    },
+    "shadows": [
+      {
+        "name": "moving-halo",
+        "value": "0 0 0 4px var(--color-paper), 0 0 0 9px color-mix(in srgb, var(--color-moving) 20%, transparent)",
+        "purpose": "이동 중 점의 흰 테와 정적 번짐 고리. 이 외에는 그림자를 쓰지 않음."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--color-focus); outline-offset: 2px",
+        "purpose": "전역 키보드 포커스."
+      }
+    ],
+    "motion": [
+      {
+        "name": "moving-pulse",
+        "value": "moving-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "이동 중 점 위 겹친 층만 번짐(box-shadow 0→10px, 45%→0%). motion-safe 에서만."
+      },
+      {
+        "name": "state-transition",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "버튼 hover 색 전환(Tailwind transition-colors 기본값)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column",
+        "value": "448px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주 버튼",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "상태 화면의 다음 행동(다시 로그인하기, 홈으로 가기).",
+      "html": "<button class=\"ds-btn-primary\">홈으로 가기</button>",
+      "css": ".ds-btn-primary { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:inline-flex; min-height:48px; align-items:center; justify-content:center; border-radius:12px; padding:0 24px; font-weight:600; font-size:16px; transition:background-color .15s cubic-bezier(.4,0,.2,1); cursor:pointer; background:var(--color-ink, #222428); color:var(--color-paper, #ffffff); border:none; } .ds-btn-primary:hover { background:color-mix(in srgb, var(--color-ink, #222428) 90%, transparent); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-focus, #2a62d4); outline-offset:2px; } .ds-btn-primary:disabled { opacity:.5; }"
+    },
+    {
+      "name": "보조 버튼",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "다시 시도, 로그아웃 같은 보조 행동.",
+      "html": "<button class=\"ds-btn-secondary\">다시 시도</button>",
+      "css": ".ds-btn-secondary { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:inline-flex; min-height:48px; align-items:center; justify-content:center; border-radius:12px; padding:0 24px; font-weight:600; font-size:16px; transition:background-color .15s cubic-bezier(.4,0,.2,1); cursor:pointer; background:var(--color-paper, #ffffff); color:var(--color-ink, #222428); border:1px solid var(--color-rule, #dcdedb); } .ds-btn-secondary:hover { background:var(--color-wash, #f3f4f2); } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-focus, #2a62d4); outline-offset:2px; } .ds-btn-secondary:disabled { opacity:.5; }"
+    },
+    {
+      "name": "카카오 로그인",
+      "kind": "button",
+      "refersTo": "button-login-kakao",
+      "description": "카카오 공식 가이드 색·심볼 그대로. 로그인 화면 전용.",
+      "html": "<a class=\"ds-btn-kakao\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#000\" d=\"M12 3C6.48 3 2 6.48 2 10.8c0 2.78 1.86 5.22 4.66 6.6l-.95 3.48c-.08.3.26.54.52.37l4.15-2.74c.53.06 1.07.09 1.62.09 5.52 0 10-3.48 10-7.8S17.52 3 12 3z\"/></svg>카카오 로그인</a>",
+      "css": ".ds-btn-kakao { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:flex; min-height:52px; align-items:center; justify-content:center; gap:10px; border-radius:12px; padding:0 16px; background:#FEE500; color:rgba(0,0,0,.85); font-size:15px; font-weight:600; text-decoration:none; transition:filter .15s; } .ds-btn-kakao:hover { filter:brightness(.95); } .ds-btn-kakao:active { filter:brightness(.9); } .ds-btn-kakao:focus-visible { outline:2px solid var(--color-focus, #2a62d4); outline-offset:2px; }"
+    },
+    {
+      "name": "Google 로그인",
+      "kind": "button",
+      "refersTo": "button-login-google",
+      "description": "Google 공식 가이드 색·G 로고 그대로. 로그인 화면 전용.",
+      "html": "<a class=\"ds-btn-google\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path fill=\"#EA4335\" d=\"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z\"/><path fill=\"#4285F4\" d=\"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z\"/><path fill=\"#FBBC05\" d=\"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z\"/><path fill=\"#34A853\" d=\"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z\"/></svg>Google 계정으로 로그인</a>",
+      "css": ".ds-btn-google { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:flex; min-height:52px; align-items:center; justify-content:center; gap:10px; border-radius:12px; padding:0 16px; background:#fff; color:#1f1f1f; border:1px solid #747775; font-size:15px; font-weight:600; text-decoration:none; transition:background-color .15s; } .ds-btn-google:hover { background:#f7f8f8; } .ds-btn-google:active { background:#eef0f0; } .ds-btn-google:focus-visible { outline:2px solid var(--color-focus, #2a62d4); outline-offset:2px; }"
+    },
+    {
+      "name": "예시 칩",
+      "kind": "chip",
+      "refersTo": "chip-example",
+      "description": "실제 데이터가 아닌 예시임을 밝힐 때만.",
+      "html": "<span class=\"ds-chip-example\">예시</span>",
+      "css": ".ds-chip-example { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:inline-block; border-radius:9999px; border:1px solid var(--color-rule, #dcdedb); background:var(--color-paper, #ffffff); padding:2px 10px; font-size:12px; font-weight:600; color:var(--color-ink-soft, #565a60); }"
+    },
+    {
+      "name": "본문 바로가기",
+      "kind": "nav",
+      "description": "첫 Tab 에만 보이는 건너뛰기 링크. 아직 다른 내비게이션은 없음.",
+      "html": "<a class=\"ds-skip\" href=\"#\">본문 바로가기</a>",
+      "css": ".ds-skip { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; display:inline-block; border-radius:8px; background:var(--color-ink, #222428); color:var(--color-paper, #ffffff); padding:12px 16px; font-weight:600; text-decoration:none; } .ds-skip:focus-visible { outline:2px solid var(--color-focus, #2a62d4); outline-offset:2px; }"
+    },
+    {
+      "name": "노선 (Route Line)",
+      "kind": "custom",
+      "refersTo": "route-dot-moving",
+      "description": "시그니처. 세로 초록 노선 위에 출발 전 역, 두 역 사이 이동 중 점, 도착 역, 종착역.",
+      "html": "<ol class=\"ds-route\"><li><span class=\"ds-mk\"><span class=\"ds-st ds-ready\"></span></span><span class=\"ds-tx\"><b>민지</b><em class=\"ds-s-ready\">출발 전</em></span></li><li class=\"ds-mv\"><span class=\"ds-mk\"><span class=\"ds-dot\"><span class=\"ds-pulse\"></span></span></span><span class=\"ds-tx\"><b>지수</b><em class=\"ds-s-moving\">이동 중 <i>08:41</i></em></span></li><li><span class=\"ds-mk\"><span class=\"ds-st ds-arrived\"></span></span><span class=\"ds-tx\"><b>서연</b><em class=\"ds-s-arrived\">도착 <i>08:55</i></em></span></li><li><span class=\"ds-mk\"><span class=\"ds-st ds-late\"></span></span><span class=\"ds-tx\"><b>도윤</b><em class=\"ds-s-late\">지각 <i>09:07</i></em></span></li><li><span class=\"ds-mk\"><span class=\"ds-term\"></span></span><span class=\"ds-tx\"><b class=\"ds-tb\">강남역 11번 출구</b><em class=\"ds-s-ready\">약속 <i>09:00</i></em></span></li></ol>",
+      "css": ".ds-route { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; position:relative; display:flex; flex-direction:column; gap:32px; list-style:none; margin:0; padding:0; width:320px; color:var(--color-ink, #222428); } .ds-route::before { content:''; position:absolute; top:12px; bottom:16px; left:15px; width:10px; border-radius:9999px; background:var(--color-line, #00a84d); } .ds-route li { position:relative; display:flex; min-height:32px; align-items:center; gap:16px; } .ds-route li.ds-mv { margin:-16px 0; } .ds-mk { display:flex; width:40px; flex-shrink:0; justify-content:center; } .ds-st { display:block; width:24px; height:24px; box-sizing:border-box; border-radius:9999px; border:5px solid; background:var(--color-paper, #fff); } .ds-ready { border-color:var(--color-ready, #8a8f95); } .ds-arrived { border-color:var(--color-arrived, #00a84d); } .ds-late { border-color:var(--color-late, #cc3329); } .ds-term { display:block; width:32px; height:32px; box-sizing:border-box; border-radius:9999px; border:6px solid var(--color-ink, #222428); background:var(--color-paper, #fff); } .ds-dot { position:relative; display:block; width:16px; height:16px; border-radius:9999px; background:var(--color-moving, #2a62d4); box-shadow:0 0 0 4px var(--color-paper, #fff), 0 0 0 9px color-mix(in srgb, var(--color-moving, #2a62d4) 20%, transparent); } .ds-pulse { position:absolute; inset:0; border-radius:9999px; } @media (prefers-reduced-motion: no-preference) { .ds-pulse { animation:ds-moving-pulse 2.4s cubic-bezier(0.16,1,0.3,1) infinite; } } @keyframes ds-moving-pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb, var(--color-moving, #2a62d4) 45%, transparent); } 70%,100% { box-shadow:0 0 0 10px color-mix(in srgb, var(--color-moving, #2a62d4) 0%, transparent); } } .ds-tx { display:flex; flex:1; min-width:0; align-items:baseline; justify-content:space-between; gap:12px; } .ds-tx b { font-size:15px; font-weight:600; } .ds-tx b.ds-tb { font-size:16px; font-weight:700; } .ds-tx em { font-style:normal; font-size:14px; font-weight:500; flex-shrink:0; } .ds-tx i { font-style:normal; margin-left:6px; font-family:'Barlow', system-ui, sans-serif; font-weight:600; font-variant-numeric:tabular-nums; } .ds-s-ready { color:var(--color-ink-soft, #565a60); } .ds-s-moving { color:var(--color-moving, #2a62d4); } .ds-s-arrived { color:var(--color-line-ink, #00703a); } .ds-s-late { color:var(--color-late, #cc3329); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "약속행 노선도",
+    "overview": "OnTime은 약속까지의 이동을 지하철 노선도로 읽습니다. 초록 노선 한 줄이 위에서 아래로 흐르고, 멤버는 그 위의 역(출발 전·도착)이나 두 역 사이의 점(이동 중)이며, 맨 아래 먹색 테의 큰 원이 약속 장소인 종착역입니다. 상태는 색 이름이 아니라 **노선 위의 위치**로 먼저 읽히고, 글자와 시각이 그 옆에서 사실을 확인해 줍니다.\n\n화면은 흰 종이 위의 표지판처럼 담백합니다. 그림자와 카드 더미 대신 굵은 선, 흰 속에 굵은 테를 두른 원, 고정폭 숫자로 질서를 만듭니다. 돈이 걸린 판정을 다루므로 게임처럼 들뜨지도, 금융 앱처럼 딱딱하지도 않게, 시각·상태·장소만 차분히 놓습니다. 모바일 한 손 사용이 기준이라 자주 누르는 동작은 화면 아래 엄지 영역에 둡니다.\n\n움직임은 하나뿐입니다. 이동 중 점이 숨 쉬듯 번지는 맥박이며, 동작 줄이기 설정에서는 멈추고 정지된 번짐 고리만 남습니다.",
+    "keyCharacteristics": [
+      "세로 노선(10px 초록 선) 위의 역과 점으로 멤버 상태를 그린다.",
+      "흰 종이(paper) 한 장, 바깥은 옅은 회녹색(wash). 그림자 없는 평면.",
+      "한글은 시스템 고딕, 워드마크·시각·숫자만 표지판 계열 Barlow.",
+      "모서리는 12px 하나로 통일, 역·점·칩은 완전한 원.",
+      "상태는 항상 위치 + 글자 + 색 세 겹으로 전한다."
+    ],
+    "rules": [
+      {
+        "name": "The Status-Only Color Rule",
+        "body": "moving·late·ready·arrived 는 참석 상태를 가리킬 때만 씁니다. 장식이나 강조, 일반 링크 색으로 빌려 쓰지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Layers Rule",
+        "body": "상태는 노선 위 위치, 글자(출발 전·이동 중·도착…), 색을 함께 써서 전합니다. 색 하나만으로 상태를 구분하는 표시는 만들지 않습니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-For-Text Rule",
+        "body": "초록을 글자에 쓸 때는 line 이 아니라 line-ink 를 씁니다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sign-Face Rule",
+        "body": "Barlow는 워드마크와 시각·숫자에만 씁니다. 한글 제목이나 본문을 Barlow로 지정하지 않습니다(한글 글리프가 없어 결국 시스템 고딕으로 떨어집니다).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "화면에 나오는 시각은 모두 Barlow 고정폭 숫자(`tabular-nums`)로 씁니다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Keep-All Rule",
+        "body": "한글은 어절 단위로 줄을 바꿉니다(`word-break: keep-all`, 넘치면 `overflow-wrap: anywhere`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Halo-Only Rule",
+        "body": "그림자 표현은 이동 중 점의 번짐에만 씁니다. 버튼·카드·칩에는 그림자를 주지 않습니다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 멤버 상태를 그릴 때 Route Line 을 씁니다. 상태 = 노선 위 위치(출발 전 역 → 이동 중 점 → 종착역 도착).",
+      "**Do** 상태마다 글자 문구를 함께 둡니다(The Three Layers Rule).",
+      "**Do** 시각은 Barlow 600 고정폭 숫자로 상태 문구 옆에 둡니다.",
+      "**Do** 자주 누르는 동작은 화면 아래 엄지 영역에, 최소 48px(로그인은 52px) 높이로 둡니다.",
+      "**Do** 초록 글자는 line-ink(#00703a)로 씁니다.",
+      "**Do** 예시 데이터에는 \"예시\" 칩을 달아 실제 데이터와 구분합니다.",
+      "**Do** 움직임은 `motion-safe` 안에서만, 정적인 상태로도 뜻이 통하게 만듭니다."
+    ],
+    "donts": [
+      "**Don't** 상태 색(moving·late·ready·arrived)을 장식이나 강조에 빌려 쓰지 않습니다.",
+      "**Don't** 버튼·카드·칩에 그림자를 주지 않습니다. 깊이는 paper/wash 두 단과 rule 선으로 냅니다.",
+      "**Don't** 한글 제목·본문을 Barlow로 지정하지 않습니다.",
+      "**Don't** 카카오 노랑·Google 테두리 색을 소셜 로그인 버튼 밖에서 쓰지 않고, 공식 로고·심볼의 색과 모양을 바꾸지 않습니다.",
+      "**Don't** 12px 외의 버튼 모서리를 새로 만들지 않습니다.",
+      "**Don't** 이동 중 맥박 외의 반복 애니메이션을 추가하지 않습니다."
+    ]
+  }
+}

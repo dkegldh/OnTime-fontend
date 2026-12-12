@@ -110,6 +110,19 @@ describe('로그인 필요', () => {
   })
 })
 
+describe('화면 전환', () => {
+  it('처음 열 때는 포커스를 옮기지 않고, 화면이 바뀌면 본문으로 옮긴다', async () => {
+    const { router } = renderRoutes('/')
+    await screen.findByText('지각대장님, 반가워요.')
+    expect(screen.getByRole('main')).not.toHaveFocus()
+
+    await act(() => router.navigate('/no-such-page'))
+
+    await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+})
+
 describe('없는 주소와 에러', () => {
   it('없는 주소는 로그인 여부와 관계없이 404 화면이다', async () => {
     loggedOut()
