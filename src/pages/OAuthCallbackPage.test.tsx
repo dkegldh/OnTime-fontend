@@ -101,6 +101,18 @@ describe('로그인 콜백', () => {
   })
 })
 
+describe('첫 로그인 콜백', () => {
+  it('newUser=true 면 닉네임 설정 화면으로 보내고, 가려던 주소를 넘긴다', async () => {
+    sessionStorage.setItem('ontime.loginRedirect', '/groups/1?tab=fines')
+    const { router } = renderRoutes('/oauth/callback?code=abc&newUser=true', { protectedRoutes: [secretRoute] })
+
+    expect(await screen.findByRole('heading', { name: '모임에서 쓸 닉네임을 정해 주세요' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/onboarding/nickname')
+    expect(router.state.location.state).toEqual({ from: { pathname: '/groups/1', search: '?tab=fines', hash: '' } })
+    expect(sessionStorage.getItem('ontime.loginRedirect')).toBeNull()
+  })
+})
+
 describe('로그인 콜백 실패', () => {
   it('소셜 로그인이 실패하면 안내하고 토큰을 요청하지 않는다', async () => {
     const counts = countAuthRequests()

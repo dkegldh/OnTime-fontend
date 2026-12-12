@@ -4,6 +4,7 @@ import { RequireAuth } from './components/RequireAuth'
 import { RouteError } from './components/RouteError'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import NicknameSetupPage from './pages/NicknameSetupPage'
 import NotFoundPage from './pages/NotFoundPage'
 import OAuthCallbackPage from './pages/OAuthCallbackPage'
 
@@ -28,7 +29,11 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
             ...publicRoutes,
             {
               element: <RequireAuth />,
-              children: [{ index: true, element: <HomePage /> }, ...protectedRoutes],
+              children: [
+                { index: true, element: <HomePage /> },
+                { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
+                ...protectedRoutes,
+              ],
             },
             { path: '*', element: <NotFoundPage /> },
           ],

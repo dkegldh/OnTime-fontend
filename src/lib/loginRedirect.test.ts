@@ -27,6 +27,7 @@ describe('loginRedirectTarget', () => {
     expect(loginRedirectTarget({ from: { pathname: '/\\evil.example.com', search: '', hash: '' } })).toBe('/')
     expect(loginRedirectTarget({ from: { pathname: '/login', search: '', hash: '' } })).toBe('/')
     expect(loginRedirectTarget({ from: { pathname: '/oauth/callback', search: '?code=x', hash: '' } })).toBe('/')
+    expect(loginRedirectTarget({ from: { pathname: '/onboarding/nickname', search: '', hash: '' } })).toBe('/')
   })
 })
 
