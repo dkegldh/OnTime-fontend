@@ -6,6 +6,23 @@ import { clearAccessToken, setAccessToken } from './tokenStore'
 type LoginCodeRequest = components['schemas']['LoginCodeRequest']
 type AccessTokenResponse = components['schemas']['AccessTokenResponse']
 
+export type SocialProvider = 'google' | 'kakao'
+
+/** 목업 모드에서 소셜 로그인 대신 바로 콜백으로 넘기는 로그인 코드 */
+export const MOCK_LOGIN_CODE = 'mock-login-code'
+
+/**
+ * 소셜 로그인을 시작할 주소. 브라우저를 이 주소로 보내면 백엔드가 구글/카카오를 거쳐
+ * `/oauth/callback?code=...` 로 돌려보냅니다. 목업 모드(API 주소 없음)에서는 바로 콜백으로 갑니다.
+ */
+export function socialLoginUrl(provider: SocialProvider): string {
+  const apiBase = import.meta.env.VITE_API_BASE_URL
+  if (!apiBase) {
+    return `/oauth/callback?code=${MOCK_LOGIN_CODE}&newUser=false`
+  }
+  return new URL(`/oauth2/authorization/${provider}`, apiBase).toString()
+}
+
 /** 소셜 로그인 뒤 받은 1회용 로그인 코드(60초)를 액세스 토큰으로 바꿉니다. 리프레시 토큰은 쿠키로 옵니다. */
 export async function exchangeLoginCode(code: string): Promise<void> {
   const body: LoginCodeRequest = { code }

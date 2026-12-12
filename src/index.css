@@ -1,1 +1,98 @@
 @import 'tailwindcss';
+
+/* Barlow: 역 안내 표지판 계열 라틴 서체. 워드마크와 시각·숫자에만 씁니다. 한글은 시스템 고딕. */
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/barlow-500-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  /* 표지판 서체. 라틴 글자가 없으면 시스템 고딕으로 넘어갑니다. */
+  --font-sign: 'Barlow', var(--font-sans);
+
+  /* 바탕과 글자 */
+  --color-paper: #ffffff;
+  --color-wash: #f3f4f2;
+  --color-rule: #dcdedb;
+  --color-ink: #222428;
+  --color-ink-soft: #565a60;
+
+  /* 노선: 브랜드 선. 글자로 쓸 때는 대비가 충분한 진한 쪽을 씁니다. */
+  --color-line: #00a84d;
+  --color-line-ink: #00703a;
+
+  /* 참석 상태 (CLAUDE.md 도메인 표시 규칙) */
+  --color-ready: #8a8f95;
+  --color-moving: #2a62d4;
+  --color-arrived: #00a84d;
+  --color-late: #cc3329;
+
+  --color-focus: #2a62d4;
+
+  /* 이동 중 점이 숨 쉬듯 번지는 한 가지 움직임 */
+  --animate-moving: moving-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+
+  @keyframes moving-pulse {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-moving) 45%, transparent);
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-moving) 0%, transparent);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-wash);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* 한글은 어절 단위로 줄을 바꿉니다(낱자 사이에서 끊지 않음). */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    caret-color: var(--color-line-ink);
+    accent-color: var(--color-line);
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-line) 22%, white);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+}

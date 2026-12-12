@@ -30,3 +30,10 @@ dist-ssr
 
 # Claude Code 로컬 설정, 스킬, 에이전트
 .claude/
+
+# Impeccable 로컬 작업물 (디자인 시스템 design.json 과 화면 브리프 surfaces/ 만 커밋)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/

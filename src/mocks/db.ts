@@ -29,15 +29,25 @@ export function resetMockDb(): void {
   Object.assign(db, createInitialDb())
 }
 
+type SessionListener = (loggedIn: boolean) => void
+let sessionListener: SessionListener | null = null
+
+/** 로그인 상태가 바뀔 때 알립니다. 브라우저 목업이 새로고침 뒤에도 상태를 이어 가려고 씁니다. */
+export function onMockSessionChange(listener: SessionListener | null): void {
+  sessionListener = listener
+}
+
 /** 로그인 상태로 만들고 새 액세스 토큰을 발급합니다. 이전 토큰은 더 쓸 수 없습니다. */
 export function issueAccessToken(): string {
   db.session.loggedIn = true
   db.session.issuedCount += 1
   db.session.accessToken = `mock-access-token-${db.session.issuedCount}`
+  sessionListener?.(true)
   return db.session.accessToken
 }
 
 export function revokeSession(): void {
   db.session.loggedIn = false
   db.session.accessToken = null
+  sessionListener?.(false)
 }

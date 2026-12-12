@@ -5,6 +5,7 @@ import { RouteError } from './components/RouteError'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import OAuthCallbackPage from './pages/OAuthCallbackPage'
 
 interface ExtraRoutes {
   /** 로그인해야 볼 수 있는 화면 (테스트에서 추가할 때 씁니다) */
@@ -23,6 +24,7 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
           errorElement: <RouteError />,
           children: [
             { path: 'login', element: <LoginPage /> },
+            { path: 'oauth/callback', element: <OAuthCallbackPage /> },
             ...publicRoutes,
             {
               element: <RequireAuth />,
