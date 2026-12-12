@@ -1,0 +1,95 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { exchangeLoginCode, logout, restoreSession } from '../api/auth'
+import { apiRequest } from '../api/client'
+import { ApiError } from '../api/errors'
+import type { components } from '../api/generated/schema'
+import { clearAccessToken, getAccessToken } from '../api/tokenStore'
+import { resetMockDb } from './db'
+import { MOCK_INVALID_LOGIN_CODE } from './handlers/auth'
+import { server } from './server'
+
+type UserResponse = components['schemas']['UserResponse']
+
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+afterEach(() => server.resetHandlers())
+afterAll(() => server.close())
+beforeEach(() => {
+  resetMockDb()
+  clearAccessToken()
+})
+
+const getMe = () => apiRequest<UserResponse>('/api/v1/users/me')
+const changeNickname = (nickname: string) =>
+  apiRequest<UserResponse>('/api/v1/users/me', { method: 'PATCH', body: { nickname } })
+
+async function captureError(promise: Promise<unknown>): Promise<ApiError> {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof ApiError) return error
+    throw error
+  }
+  throw new Error('요청이 실패해야 하는데 성공했습니다.')
+}
+
+describe('목업 인증', () => {
+  it('토큰 없이 부르면 401 → 재발급 → 재요청으로 내 정보를 받는다 (로그인된 상태로 시작)', async () => {
+    await expect(getMe()).resolves.toEqual({ id: 1, nickname: '지각대장' })
+    expect(getAccessToken()).toBe('mock-access-token-1')
+  })
+
+  it('재발급하면 이전 토큰은 더 쓸 수 없다', async () => {
+    await restoreSession()
+    const firstToken = getAccessToken()
+    await restoreSession()
+
+    const response = await fetch(`${window.location.origin}/api/v1/users/me`, {
+      headers: { Authorization: `Bearer ${firstToken}` },
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('로그아웃하면 재발급이 실패하고 보호된 API 는 401 이다', async () => {
+    await restoreSession()
+    await logout()
+
+    await expect(restoreSession()).resolves.toBe(false)
+    const error = await captureError(getMe())
+    expect(error).toMatchObject({ status: 401, code: 'UNAUTHORIZED', fromServer: true })
+  })
+
+  it('로그아웃 뒤 로그인 코드를 교환하면 다시 로그인된다', async () => {
+    await logout()
+
+    await exchangeLoginCode('mock-login-code')
+
+    await expect(getMe()).resolves.toMatchObject({ nickname: '지각대장' })
+  })
+
+  it('이미 쓴 로그인 코드는 INVALID_LOGIN_CODE 다', async () => {
+    const error = await captureError(exchangeLoginCode(MOCK_INVALID_LOGIN_CODE))
+
+    expect(error).toMatchObject({ status: 401, code: 'INVALID_LOGIN_CODE' })
+  })
+})
+
+describe('목업 내 정보', () => {
+  it('닉네임을 바꾸면 앞뒤 공백을 지워 저장하고 이후 조회에도 반영된다', async () => {
+    await expect(changeNickname('  약속지킴이  ')).resolves.toMatchObject({ nickname: '약속지킴이' })
+    await expect(getMe()).resolves.toMatchObject({ nickname: '약속지킴이' })
+  })
+
+  it('이모지는 1자로 세어 20자까지 허용한다', async () => {
+    await expect(changeNickname('⏰'.repeat(20))).resolves.toMatchObject({ nickname: '⏰'.repeat(20) })
+  })
+
+  it('비었거나 20자를 넘는 닉네임은 VALIDATION_FAILED 이고 바뀌지 않는다', async () => {
+    const empty = await captureError(changeNickname('   '))
+    const tooLong = await captureError(changeNickname('가'.repeat(21)))
+
+    expect(empty).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+    expect(tooLong).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+    await expect(getMe()).resolves.toMatchObject({ nickname: '지각대장' })
+  })
+})

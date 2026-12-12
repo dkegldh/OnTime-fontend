@@ -1,75 +1,50 @@
-# React + TypeScript + Vite
+# OnTime Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+약속 멤버의 출발/도착을 공유하고, 늦은 멤버에게 미리 정한 벌금이나 벌칙을 자동으로 매기는 서비스 OnTime 의 프론트엔드입니다. 웹으로 먼저 만들고, 같은 코드를 Capacitor 로 감싸 iOS/Android 앱으로 냅니다.
 
-Currently, two official plugins are available:
+- 백엔드: [dkegldh/OnTime](https://github.com/dkegldh/OnTime) (API 명세와 도메인 규칙의 기준)
+- 작업 규칙: [`CLAUDE.md`](CLAUDE.md), 제품 정의: [`PRODUCT.md`](PRODUCT.md)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 기술 스택
 
-## React Compiler
+React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, Vitest + React Testing Library + MSW
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 실행
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+cp .env.example .env.local   # 처음 한 번
+npm run dev                  # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### 목업 모드 (백엔드 없이)
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+`.env.local` 의 `VITE_API_BASE_URL` 을 비워 두면 브라우저에서 [MSW](https://mswjs.io) 가 API 요청을 받아 목업 응답을 줍니다. 브라우저 콘솔에 `[MSW] Mocking enabled.` 가 보이면 목업 모드입니다.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- 목업 사용자(`지각대장`)로 로그인된 상태로 시작합니다. 새로고침하면 목업 데이터가 처음 상태로 돌아갑니다.
+- 핸들러와 목업 데이터는 `src/mocks/` 에 있고, 테스트도 같은 핸들러를 씁니다.
 
+### 실제 백엔드 모드
+
+백엔드를 로컬에서 실행한 뒤 `.env.local` 에 주소를 넣습니다.
+
+```bash
+# 백엔드 저장소에서
+docker compose up -d && ./gradlew bootRun
+```
+
+```
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+프론트 주소는 `http://localhost:5173` 이어야 합니다(백엔드 CORS 와 로그인 후 돌아오는 주소가 이 값으로 설정됨).
+
+## 명령
+
+```bash
+npm run dev         # 개발 서버
+npm run build       # 타입 검사 + 배포용 빌드 (dist/)
+npm run lint
+npm run test        # Vitest 1회 실행 (test:watch 는 파일 감시)
+npm run gen:api     # 백엔드 /v3/api-docs → src/api/generated/schema.ts (백엔드 실행 중이어야 함)
 ```
