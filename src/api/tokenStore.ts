@@ -9,11 +9,27 @@ export function getAccessToken(): string | null {
 }
 
 export function setAccessToken(token: string): void {
-  accessToken = token
+  changeAccessToken(token)
 }
 
 export function clearAccessToken(): void {
-  accessToken = null
+  changeAccessToken(null)
+}
+
+const tokenListeners = new Set<() => void>()
+
+/** 토큰이 바뀔 때마다 불립니다. 화면의 로그인 여부(useSession)가 이 값을 구독합니다. */
+export function subscribeAccessToken(listener: () => void): () => void {
+  tokenListeners.add(listener)
+  return () => {
+    tokenListeners.delete(listener)
+  }
+}
+
+function changeAccessToken(token: string | null): void {
+  if (accessToken === token) return
+  accessToken = token
+  tokenListeners.forEach((listener) => listener())
 }
 
 type AuthRequiredListener = () => void
