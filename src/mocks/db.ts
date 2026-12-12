@@ -1,0 +1,43 @@
+import type { components } from '../api/generated/schema'
+
+type UserResponse = components['schemas']['UserResponse']
+
+interface MockDb {
+  user: UserResponse
+  session: {
+    /** 리프레시 쿠키가 살아 있는지. 브라우저 쿠키 대신 이 값으로 재발급 성공 여부를 정합니다. */
+    loggedIn: boolean
+    /** 지금 유효한 액세스 토큰. 교환·재발급 때마다 바뀝니다. */
+    accessToken: string | null
+    issuedCount: number
+  }
+}
+
+function createInitialDb(): MockDb {
+  return {
+    user: { id: 1, nickname: '지각대장' },
+    // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
+    session: { loggedIn: true, accessToken: null, issuedCount: 0 },
+  }
+}
+
+/** 목업 서버의 메모리 데이터. 핸들러끼리 공유합니다. */
+export const db: MockDb = createInitialDb()
+
+/** 테스트마다 처음 상태로 되돌립니다. */
+export function resetMockDb(): void {
+  Object.assign(db, createInitialDb())
+}
+
+/** 로그인 상태로 만들고 새 액세스 토큰을 발급합니다. 이전 토큰은 더 쓸 수 없습니다. */
+export function issueAccessToken(): string {
+  db.session.loggedIn = true
+  db.session.issuedCount += 1
+  db.session.accessToken = `mock-access-token-${db.session.issuedCount}`
+  return db.session.accessToken
+}
+
+export function revokeSession(): void {
+  db.session.loggedIn = false
+  db.session.accessToken = null
+}
