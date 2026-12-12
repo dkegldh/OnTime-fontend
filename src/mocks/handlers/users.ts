@@ -17,13 +17,11 @@ export const userHandlers = [
     const unauthorized = requireAuth(request)
     if (unauthorized) return unauthorized
 
-    // 백엔드 규칙을 단순하게 흉내 냅니다: 앞뒤 공백을 지운 뒤 1~20자(코드 포인트). 문구는 목업용입니다.
+    // 백엔드 규칙을 단순하게 흉내 냅니다: 앞뒤 공백을 지운 뒤 1~20자(코드 포인트).
+    // 길이 초과는 백엔드처럼 공통 문구로 거절합니다(필드별 문구 없음).
     const nickname = (await request.json()).nickname?.trim() ?? ''
-    if (nickname === '') {
-      return errorResponse(400, 'VALIDATION_FAILED', 'nickname: 닉네임을 입력해 주세요.')
-    }
-    if ([...nickname].length > NICKNAME_MAX_LENGTH) {
-      return errorResponse(400, 'VALIDATION_FAILED', `nickname: 닉네임은 ${NICKNAME_MAX_LENGTH}자까지 쓸 수 있어요.`)
+    if (nickname === '' || [...nickname].length > NICKNAME_MAX_LENGTH) {
+      return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.')
     }
     db.user = { ...db.user, nickname }
     return HttpResponse.json<UserResponse>(db.user)

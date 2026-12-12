@@ -2,8 +2,8 @@ export interface LoginRedirectState {
   from: { pathname: string; search: string; hash: string }
 }
 
-/** 로그인 뒤 돌아가면 안 되는 화면(로그인 흐름 자신) */
-const LOGIN_FLOW_PATHS = ['/login', '/oauth/callback']
+/** 로그인 뒤 돌아가면 안 되는 화면(로그인 흐름 자신과 첫 로그인 닉네임 설정) */
+const LOGIN_FLOW_PATHS = ['/login', '/oauth/callback', '/onboarding/nickname']
 
 /** 앱 안의 경로인지. `//host`, `/\host` 는 브라우저가 다른 사이트로 해석하므로 막습니다. */
 function isInternalPath(pathname: string): boolean {
