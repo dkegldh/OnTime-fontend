@@ -793,6 +793,53 @@ export interface components {
             nextCursor?: number;
             hasNext?: boolean;
         };
+        /**
+         * @description 에러 코드. 화면 분기는 이 값으로 합니다. 괄호 안은 HTTP 상태 코드, 뒤는 기본 메시지입니다 (같은 코드라도 응답 message 가 더 구체적일 수 있어요).
+         *
+         *     - `VALIDATION_FAILED` (400): 입력값을 확인해 주세요.
+         *     - `UNAUTHORIZED` (401): 로그인이 필요해요.
+         *     - `INVALID_LOGIN_CODE` (401): 로그인 정보가 만료됐어요. 다시 로그인해 주세요.
+         *     - `INVALID_REFRESH_TOKEN` (401): 로그인이 만료됐어요. 다시 로그인해 주세요.
+         *     - `NOT_FOUND` (404): 요청한 주소를 찾을 수 없어요.
+         *     - `METHOD_NOT_ALLOWED` (405): 지원하지 않는 요청 방식이에요.
+         *     - `UNSUPPORTED_MEDIA_TYPE` (415): 지원하지 않는 요청 형식이에요.
+         *     - `INTERNAL_SERVER_ERROR` (500): 일시적인 오류가 생겼어요. 잠시 후 다시 시도해 주세요.
+         *     - `NOT_GROUP_MEMBER` (403): 그룹 멤버만 할 수 있어요.
+         *     - `OWNER_ONLY` (403): 방장만 할 수 있어요.
+         *     - `INVALID_INVITE_CODE` (404): 초대 코드를 찾을 수 없어요.
+         *     - `ARRIVE_TOO_FAR` (400): 약속 장소에서 너무 멀리 있어요.
+         *     - `INVALID_STATE` (409): 지금은 할 수 없는 동작이에요.
+         *     - `MEETING_NOT_OPEN` (409): 아직 출발/도착을 누를 수 없는 시간이에요.
+         *     - `EXCUSE_DEADLINE_PASSED` (409): 약속 24시간 전까지만 빠질 수 있어요.
+         *     - `EXCUSE_REQUEST_NOT_FOUND` (404): 빠지기 신청을 찾을 수 없어요.
+         *     - `FINE_LEDGER_NOT_FOUND` (404): 벌금 기록을 찾을 수 없어요.
+         *     - `ALREADY_WAIVED` (409): 이미 면제된 벌금이에요.
+         *     - `WAIVE_EXCEEDS_BALANCE` (409): 이미 납부한 벌금은 면제할 수 없어요.
+         *     - `PAYMENT_EXCEEDS_BALANCE` (409): 남은 벌금보다 많이 납부할 수 없어요.
+         *     - `EXCUSE_ALREADY_REQUESTED` (409): 이미 빠지기를 신청했어요. 방장의 처리를 기다려 주세요.
+         *     - `ALREADY_MEMBER` (409): 이미 참여한 그룹이에요.
+         *     - `GROUP_HAS_ONGOING_MEETING` (409): 진행 중인 약속이 있어서 그룹을 삭제할 수 없어요. 약속이 끝난 뒤에 삭제해 주세요.
+         *     - `GROUP_NOT_FOUND` (404): 그룹을 찾을 수 없어요.
+         *     - `MEETING_NOT_FOUND` (404): 약속을 찾을 수 없어요.
+         *     - `MEETING_TIME_IN_PAST` (400): 약속 시간은 지금 이후로 정해 주세요.
+         *     - `NO_MEETING_IN_PERIOD` (400): 기간 안에 고른 요일의 약속이 없어요. 기간이나 요일을 바꿔 주세요.
+         *     - `CONCURRENT_UPDATE` (409): 다른 요청과 동시에 바뀌었어요. 다시 시도해 주세요.
+         *     - `IDEMPOTENCY_KEY_INVALID` (400): Idempotency-Key 는 영문, 숫자, -, _ 로 1~64자여야 해요.
+         *     - `IDEMPOTENCY_REQUEST_IN_PROGRESS` (409): 같은 요청을 처리하고 있어요. 잠시 후 다시 시도해 주세요.
+         *     - `IDEMPOTENCY_KEY_REUSED` (422): 같은 Idempotency-Key 로 다른 요청을 보냈어요. 새 키로 보내 주세요.
+         *     - `IDEMPOTENCY_BODY_TOO_LARGE` (413): Idempotency-Key 를 붙인 요청의 본문은 64KB 를 넘을 수 없어요.
+         *     - `IDEMPOTENCY_UNAVAILABLE` (503): 지금은 요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.
+         *     - `INVITE_CODE_EXPIRED` (400): 만료된 초대 코드예요. 새 코드를 받아 주세요.
+         *     - `OWNER_CANNOT_LEAVE` (409): 방장은 그룹을 나갈 수 없어요. 그룹을 삭제해 주세요.
+         * @enum {string}
+         */
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "INVALID_LOGIN_CODE" | "INVALID_REFRESH_TOKEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_SERVER_ERROR" | "NOT_GROUP_MEMBER" | "OWNER_ONLY" | "INVALID_INVITE_CODE" | "ARRIVE_TOO_FAR" | "INVALID_STATE" | "MEETING_NOT_OPEN" | "EXCUSE_DEADLINE_PASSED" | "EXCUSE_REQUEST_NOT_FOUND" | "FINE_LEDGER_NOT_FOUND" | "ALREADY_WAIVED" | "WAIVE_EXCEEDS_BALANCE" | "PAYMENT_EXCEEDS_BALANCE" | "EXCUSE_ALREADY_REQUESTED" | "ALREADY_MEMBER" | "GROUP_HAS_ONGOING_MEETING" | "GROUP_NOT_FOUND" | "MEETING_NOT_FOUND" | "MEETING_TIME_IN_PAST" | "NO_MEETING_IN_PERIOD" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_BODY_TOO_LARGE" | "IDEMPOTENCY_UNAVAILABLE" | "INVITE_CODE_EXPIRED" | "OWNER_CANNOT_LEAVE";
+        /** @description 모든 에러 응답의 형식 */
+        ErrorResponse: {
+            code: components["schemas"]["ErrorCode"];
+            /** @description 사용자에게 그대로 보여줄 한국어 안내 문구 */
+            message: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -826,12 +873,24 @@ export interface operations {
                     "*/*": components["schemas"]["ExcuseRequestResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     depart: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 중복 실행 방지 키(UUID 권장). 같은 키로 다시 보내면 다시 실행하지 않고 처음 성공한 응답을 돌려주며, 응답에 Idempotent-Replayed: true 가 붙어요. 성공한 응답은 24시간 보관해요. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 meetingId: number;
             };
@@ -848,12 +907,24 @@ export interface operations {
                     "*/*": components["schemas"]["AttendanceResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     arrive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 중복 실행 방지 키(UUID 권장). 같은 키로 다시 보내면 다시 실행하지 않고 처음 성공한 응답을 돌려주며, 응답에 Idempotent-Replayed: true 가 붙어요. 성공한 응답은 24시간 보관해요. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 meetingId: number;
             };
@@ -872,6 +943,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AttendanceResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -897,12 +977,24 @@ export interface operations {
                     "*/*": components["schemas"]["CursorResponseMeetingGroupSummary"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 중복 실행 방지 키(UUID 권장). 같은 키로 다시 보내면 다시 실행하지 않고 처음 성공한 응답을 돌려주며, 응답에 Idempotent-Replayed: true 가 붙어요. 성공한 응답은 24시간 보관해요. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -919,6 +1011,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeetingGroupResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -941,6 +1042,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["InviteCodeResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -966,12 +1076,24 @@ export interface operations {
                     "*/*": components["schemas"]["FineLedgerItem"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     recordPayment: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 중복 실행 방지 키(UUID 권장). 같은 키로 다시 보내면 다시 실행하지 않고 처음 성공한 응답을 돌려주며, 응답에 Idempotent-Replayed: true 가 붙어요. 성공한 응답은 24시간 보관해요. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 groupId: number;
             };
@@ -990,6 +1112,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FineLedgerItem"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1016,6 +1147,15 @@ export interface operations {
                     "*/*": components["schemas"]["MeetingGroupResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reject: {
@@ -1038,6 +1178,15 @@ export interface operations {
                     "*/*": components["schemas"]["ExcuseRequestResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     approve: {
@@ -1058,6 +1207,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExcuseRequestResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1084,6 +1242,15 @@ export interface operations {
                     "*/*": components["schemas"]["AccessTokenResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     reissue: {
@@ -1106,6 +1273,15 @@ export interface operations {
                     "*/*": components["schemas"]["AccessTokenResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     logout: {
@@ -1126,6 +1302,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getMe: {
@@ -1144,6 +1329,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1170,6 +1364,15 @@ export interface operations {
                     "*/*": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     get: {
@@ -1192,6 +1395,15 @@ export interface operations {
                     "*/*": components["schemas"]["MeetingGroupResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     delete: {
@@ -1211,6 +1423,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -1238,6 +1459,15 @@ export interface operations {
                     "*/*": components["schemas"]["MeetingGroupResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     get_1: {
@@ -1258,6 +1488,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeetingDetailResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1285,6 +1524,15 @@ export interface operations {
                     "*/*": components["schemas"]["CursorResponseGroupMemberSummary"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     list_1: {
@@ -1310,6 +1558,15 @@ export interface operations {
                     "*/*": components["schemas"]["CursorResponseMeetingSummary"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     summary: {
@@ -1330,6 +1587,15 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FineSummaryResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1358,6 +1624,15 @@ export interface operations {
                     "*/*": components["schemas"]["CursorResponseFineLedgerItem"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     list_2: {
@@ -1384,6 +1659,15 @@ export interface operations {
                     "*/*": components["schemas"]["CursorResponseExcuseRequestResponse"];
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     health: {
@@ -1406,6 +1690,15 @@ export interface operations {
                     };
                 };
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     cancel: {
@@ -1426,6 +1719,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     leave: {
@@ -1445,6 +1747,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
