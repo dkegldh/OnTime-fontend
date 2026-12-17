@@ -15,7 +15,7 @@ interface MockDb {
 
 function createInitialDb(): MockDb {
   return {
-    user: { id: 1, nickname: '지각대장' },
+    user: { id: 1, nickname: '지각대장', profileImageUrl: null },
     // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
     session: { loggedIn: true, accessToken: null, issuedCount: 0 },
   }

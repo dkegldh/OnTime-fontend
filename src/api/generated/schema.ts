@@ -499,36 +499,36 @@ export interface components {
         };
         ExcuseRequestResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            meetingId?: number;
+            meetingId: number;
             /** Format: date-time */
-            meetingAt?: string;
+            meetingAt: string;
             /** Format: int64 */
-            userId?: number;
-            nickname?: string;
-            profileImageUrl?: string;
+            userId: number;
+            nickname: string;
+            profileImageUrl: string | null;
             /** @enum {string} */
-            status?: "PENDING" | "APPROVED" | "REJECTED" | "CANCELED" | "EXPIRED";
-            reason?: string;
+            status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELED" | "EXPIRED";
+            reason: string | null;
             /** Format: date-time */
-            deadlineAt?: string;
+            deadlineAt: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            decidedAt?: string;
+            decidedAt: string | null;
         };
         AttendanceResponse: {
             /** Format: int64 */
-            userId?: number;
-            nickname?: string;
-            profileImageUrl?: string;
+            userId: number;
+            nickname: string;
+            profileImageUrl: string | null;
             /** @enum {string} */
-            status?: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED";
+            status: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED";
             /** Format: date-time */
-            departedAt?: string;
+            departedAt: string | null;
             /** Format: date-time */
-            arrivedAt?: string;
+            arrivedAt: string | null;
         };
         ArriveRequest: {
             /** Format: double */
@@ -566,63 +566,63 @@ export interface components {
         };
         MeetingGroupResponse: {
             /** Format: int64 */
-            id?: number;
-            name?: string;
+            id: number;
+            name: string;
             /** @enum {string} */
-            type?: "ONE_TIME" | "RECURRING";
-            placeName?: string;
+            type: "ONE_TIME" | "RECURRING";
+            placeName: string;
             /** Format: double */
-            latitude?: number;
+            latitude: number;
             /** Format: double */
-            longitude?: number;
+            longitude: number;
             /** Format: date */
-            startDate?: string;
+            startDate: string;
             /** Format: date */
-            endDate?: string;
-            daysOfWeek?: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[];
+            endDate: string | null;
+            daysOfWeek: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[] | null;
             /** Format: time-local */
-            meetingTime?: string;
+            meetingTime: string;
             /** Format: int32 */
-            graceMinutes?: number;
+            graceMinutes: number;
             /** Format: int32 */
-            absentAfterMinutes?: number;
+            absentAfterMinutes: number;
             /** Format: int32 */
-            arrivalRadiusM?: number;
+            arrivalRadiusM: number;
             /** @enum {string} */
-            fineType?: "MONEY" | "TEXT";
+            fineType: "MONEY" | "TEXT";
             /** Format: int64 */
-            fineAmount?: number;
-            penaltyText?: string;
+            fineAmount: number;
+            penaltyText: string | null;
             /** @enum {string} */
-            myRole?: "OWNER" | "MEMBER";
+            myRole: "OWNER" | "MEMBER";
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
         InviteCodeResponse: {
-            code?: string;
+            code: string;
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt: string;
         };
         FineLedgerItem: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** @enum {string} */
-            type?: "CHARGE" | "WAIVE" | "PAYMENT";
-            /** @enum {string} */
-            reason?: "LATE" | "ABSENT";
+            type: "CHARGE" | "WAIVE" | "PAYMENT";
+            /** @enum {string|null} */
+            reason: "LATE" | "ABSENT" | null;
             /** Format: int64 */
-            amount?: number;
+            amount: number;
             /** Format: int64 */
-            userId?: number;
-            nickname?: string;
+            userId: number;
+            nickname: string;
             /** Format: int64 */
-            meetingId?: number;
+            meetingId: number | null;
             /** Format: date-time */
-            meetingAt?: string;
+            meetingAt: string | null;
             /** Format: int64 */
-            refLedgerId?: number;
+            refLedgerId: number | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
         RecordPaymentRequest: {
             /** Format: int64 */
@@ -637,18 +637,18 @@ export interface components {
             code: string;
         };
         AccessTokenResponse: {
-            accessToken?: string;
+            accessToken: string;
             /** Format: date-time */
-            accessTokenExpiresAt?: string;
+            accessTokenExpiresAt: string;
         };
         ChangeNicknameRequest: {
             nickname: string;
         };
         UserResponse: {
             /** Format: int64 */
-            id?: number;
-            nickname?: string;
-            profileImageUrl?: string;
+            id: number;
+            nickname: string;
+            profileImageUrl: string | null;
         };
         UpdateMeetingGroupRequest: {
             name?: string;
@@ -671,127 +671,127 @@ export interface components {
         };
         MeetingDetailResponse: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: int64 */
-            groupId?: number;
-            groupName?: string;
+            groupId: number;
+            groupName: string;
             /** @enum {string} */
-            status?: "SCHEDULED" | "ONGOING" | "CLOSED";
+            status: "SCHEDULED" | "ONGOING" | "CLOSED";
             /** Format: date-time */
-            meetingAt?: string;
-            placeName?: string;
+            meetingAt: string;
+            placeName: string;
             /** Format: double */
-            latitude?: number;
+            latitude: number;
             /** Format: double */
-            longitude?: number;
+            longitude: number;
             /** Format: int32 */
-            graceMinutes?: number;
+            graceMinutes: number;
             /** Format: int32 */
-            absentAfterMinutes?: number;
+            absentAfterMinutes: number;
             /** Format: int32 */
-            arrivalRadiusM?: number;
+            arrivalRadiusM: number;
             /** @enum {string} */
-            fineType?: "MONEY" | "TEXT";
+            fineType: "MONEY" | "TEXT";
             /** Format: int64 */
-            fineAmount?: number;
-            penaltyText?: string;
-            /** @enum {string} */
-            myStatus?: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED";
-            attendances?: components["schemas"]["AttendanceResponse"][];
+            fineAmount: number;
+            penaltyText: string | null;
+            /** @enum {string|null} */
+            myStatus: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED" | null;
+            attendances: components["schemas"]["AttendanceResponse"][];
         };
         CursorResponseMeetingGroupSummary: {
-            items?: components["schemas"]["MeetingGroupSummary"][];
+            items: components["schemas"]["MeetingGroupSummary"][];
             /** Format: int64 */
-            nextCursor?: number;
-            hasNext?: boolean;
+            nextCursor: number | null;
+            hasNext: boolean;
         };
         MeetingGroupSummary: {
             /** Format: int64 */
-            id?: number;
-            name?: string;
+            id: number;
+            name: string;
             /** @enum {string} */
-            type?: "ONE_TIME" | "RECURRING";
-            placeName?: string;
+            type: "ONE_TIME" | "RECURRING";
+            placeName: string;
             /** Format: date */
-            startDate?: string;
+            startDate: string;
             /** Format: time-local */
-            meetingTime?: string;
+            meetingTime: string;
             /** @enum {string} */
-            myRole?: "OWNER" | "MEMBER";
+            myRole: "OWNER" | "MEMBER";
         };
         CursorResponseGroupMemberSummary: {
-            items?: components["schemas"]["GroupMemberSummary"][];
+            items: components["schemas"]["GroupMemberSummary"][];
             /** Format: int64 */
-            nextCursor?: number;
-            hasNext?: boolean;
+            nextCursor: number | null;
+            hasNext: boolean;
         };
         GroupMemberSummary: {
             /** Format: int64 */
-            memberId?: number;
+            memberId: number;
             /** Format: int64 */
-            userId?: number;
-            nickname?: string;
-            profileImageUrl?: string;
+            userId: number;
+            nickname: string;
+            profileImageUrl: string | null;
             /** @enum {string} */
-            role?: "OWNER" | "MEMBER";
+            role: "OWNER" | "MEMBER";
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
         };
         CursorResponseMeetingSummary: {
-            items?: components["schemas"]["MeetingSummary"][];
+            items: components["schemas"]["MeetingSummary"][];
             /** Format: int64 */
-            nextCursor?: number;
-            hasNext?: boolean;
+            nextCursor: number | null;
+            hasNext: boolean;
         };
         MeetingSummary: {
             /** Format: int64 */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            meetingAt?: string;
+            meetingAt: string;
             /** @enum {string} */
-            status?: "SCHEDULED" | "ONGOING" | "CLOSED";
-            placeName?: string;
-            /** @enum {string} */
-            myStatus?: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED";
+            status: "SCHEDULED" | "ONGOING" | "CLOSED";
+            placeName: string;
+            /** @enum {string|null} */
+            myStatus: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED" | null;
         };
         FineSummaryResponse: {
             /** @enum {string} */
-            fineType?: "MONEY" | "TEXT";
-            penaltyText?: string;
-            members?: components["schemas"]["MemberFineSummary"][];
+            fineType: "MONEY" | "TEXT";
+            penaltyText: string | null;
+            members: components["schemas"]["MemberFineSummary"][];
         };
         MemberFineSummary: {
             /** Format: int64 */
-            userId?: number;
-            nickname?: string;
-            profileImageUrl?: string;
-            currentMember?: boolean;
+            userId: number;
+            nickname: string;
+            profileImageUrl: string | null;
+            currentMember: boolean;
             /** Format: int64 */
-            lateCount?: number;
+            lateCount: number;
             /** Format: int64 */
-            absentCount?: number;
+            absentCount: number;
             /** Format: int64 */
-            penaltyCount?: number;
+            penaltyCount: number;
             /** Format: int64 */
-            chargedAmount?: number;
+            chargedAmount: number;
             /** Format: int64 */
-            waivedAmount?: number;
+            waivedAmount: number;
             /** Format: int64 */
-            paidAmount?: number;
+            paidAmount: number;
             /** Format: int64 */
-            balance?: number;
+            balance: number;
         };
         CursorResponseFineLedgerItem: {
-            items?: components["schemas"]["FineLedgerItem"][];
+            items: components["schemas"]["FineLedgerItem"][];
             /** Format: int64 */
-            nextCursor?: number;
-            hasNext?: boolean;
+            nextCursor: number | null;
+            hasNext: boolean;
         };
         CursorResponseExcuseRequestResponse: {
-            items?: components["schemas"]["ExcuseRequestResponse"][];
+            items: components["schemas"]["ExcuseRequestResponse"][];
             /** Format: int64 */
-            nextCursor?: number;
-            hasNext?: boolean;
+            nextCursor: number | null;
+            hasNext: boolean;
         };
         /**
          * @description 에러 코드. 화면 분기는 이 값으로 합니다. 괄호 안은 HTTP 상태 코드, 뒤는 기본 메시지입니다 (같은 코드라도 응답 message 가 더 구체적일 수 있어요).
