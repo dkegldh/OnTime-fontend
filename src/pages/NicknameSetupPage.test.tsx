@@ -75,7 +75,7 @@ describe('닉네임 설정', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '이 닉네임으로 시작하기' }))
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(router.state.location.pathname).toBe('/')
   })
 

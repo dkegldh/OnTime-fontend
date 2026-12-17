@@ -16,14 +16,15 @@ beforeEach(() => {
 })
 
 describe('App', () => {
-  it('앱을 열면 세션을 복구하고 서비스 이름을 제목으로 보여준다', async () => {
+  it('앱을 열면 세션을 복구하고 워드마크와 홈(내 그룹)을 보여준다', async () => {
     render(
       <QueryClientProvider client={createQueryClient()}>
         <App />
       </QueryClientProvider>,
     )
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'OnTime' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '내 그룹' })).toBeInTheDocument()
+    expect(screen.getByText('OnTime')).toBeInTheDocument()
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
   })
 })

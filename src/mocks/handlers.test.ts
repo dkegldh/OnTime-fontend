@@ -97,3 +97,25 @@ describe('목업 내 정보', () => {
     await expect(getMe()).resolves.toMatchObject({ nickname: '지각대장' })
   })
 })
+
+describe('목업 그룹 목록', () => {
+  type GroupPage = components['schemas']['CursorResponseMeetingGroupSummary']
+  const listGroups = (query: Record<string, number | undefined> = {}) =>
+    apiRequest<GroupPage>('/api/v1/meeting-groups', { query })
+
+  it('id 내림차순으로 기본 20개를 주고, nextCursor 로 이어 받는다', async () => {
+    const first = await listGroups()
+    expect(first.items).toHaveLength(20)
+    expect(first.items.map((group) => group.id)).toEqual([...first.items.map((group) => group.id)].sort((a, b) => b - a))
+    expect(first).toMatchObject({ hasNext: true, nextCursor: first.items[19].id })
+
+    const second = await listGroups({ cursor: first.nextCursor ?? undefined })
+    expect(second.items.every((group) => group.id < (first.nextCursor ?? 0))).toBe(true)
+    expect(second).toMatchObject({ hasNext: false, nextCursor: null })
+  })
+
+  it('size 가 1~50 밖이면 VALIDATION_FAILED 다', async () => {
+    expect(await captureError(listGroups({ size: 0 }))).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+    expect(await captureError(listGroups({ size: 51 }))).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+  })
+})

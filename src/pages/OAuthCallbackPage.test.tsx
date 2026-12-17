@@ -63,7 +63,7 @@ describe('로그인 콜백', () => {
   it('저장해 둔 주소가 없으면 홈으로 간다', async () => {
     const { router } = renderRoutes('/oauth/callback?code=abc&newUser=false')
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -71,7 +71,7 @@ describe('로그인 콜백', () => {
     sessionStorage.setItem('ontime.loginRedirect', '//evil.example.com/steal')
     const { router } = renderRoutes('/oauth/callback?code=abc&newUser=false')
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(router.state.location.pathname).toBe('/')
   })
 
@@ -96,7 +96,7 @@ describe('로그인 콜백', () => {
       </StrictMode>,
     )
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(counts.token).toBe(1)
   })
 })
