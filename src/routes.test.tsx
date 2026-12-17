@@ -33,15 +33,15 @@ describe('세션 복구', () => {
     renderRoutes('/')
 
     expect(screen.getByRole('status')).toHaveTextContent('로그인 정보를 확인하고 있어요.')
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
   })
 
   it('리프레시 쿠키로 복구되면 홈에 머문다', async () => {
     const { router } = renderRoutes('/')
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(router.state.location.pathname).toBe('/')
-    expect(document.title).toBe('홈 · OnTime')
+    expect(document.title).toBe('내 그룹 · OnTime')
   })
 
   it('로그인되어 있지 않으면 로그인 화면으로 보낸다', async () => {
@@ -62,31 +62,31 @@ describe('세션 복구', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }))
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
   })
 })
 
 describe('로그인 필요', () => {
   it('서버가 세션을 끊어 재발급이 실패하면 로그인 화면으로 보낸다', async () => {
     const { router, queryClient } = renderRoutes('/')
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
 
     revokeSession()
-    await act(() => queryClient.invalidateQueries({ queryKey: ['users', 'me'] }))
+    await act(() => queryClient.invalidateQueries({ queryKey: ['meeting-groups', 'mine'] }))
 
     await screen.findByRole('heading', { name: '로그인' })
     expect(router.state.location.pathname).toBe('/login')
   })
 
-  it('로그아웃하면 로그인 화면으로 가고 내 정보 캐시를 지운다', async () => {
+  it('로그아웃하면 로그인 화면으로 가고 사용자 데이터 캐시(그룹 목록)를 지운다', async () => {
     const { router, queryClient } = renderRoutes('/')
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
 
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
 
     await screen.findByRole('heading', { name: '로그인' })
     expect(router.state.location.pathname).toBe('/login')
-    expect(queryClient.getQueryData(['users', 'me'])).toBeUndefined()
+    expect(queryClient.getQueryData(['meeting-groups', 'mine'])).toBeUndefined()
   })
 
   it('로그인하면 원래 가려던 주소(쿼리, 해시 포함)로 돌아간다', async () => {
@@ -105,7 +105,7 @@ describe('로그인 필요', () => {
   it('이미 로그인됐는데 로그인 화면을 열면 홈으로 보낸다', async () => {
     const { router } = renderRoutes('/login')
 
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(router.state.location.pathname).toBe('/')
   })
 })
@@ -113,7 +113,7 @@ describe('로그인 필요', () => {
 describe('화면 전환', () => {
   it('처음 열 때는 포커스를 옮기지 않고, 화면이 바뀌면 본문으로 옮긴다', async () => {
     const { router } = renderRoutes('/')
-    await screen.findByText('지각대장님, 반가워요.')
+    await screen.findByText('금요일 저녁 모임')
     expect(screen.getByRole('main')).not.toHaveFocus()
 
     await act(() => router.navigate('/no-such-page'))

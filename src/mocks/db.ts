@@ -1,9 +1,13 @@
 import type { components } from '../api/generated/schema'
+import { createMockGroups } from './data/groups'
 
 type UserResponse = components['schemas']['UserResponse']
+type MeetingGroupSummary = components['schemas']['MeetingGroupSummary']
 
 interface MockDb {
   user: UserResponse
+  /** 내가 속한 그룹 (id 내림차순) */
+  groups: MeetingGroupSummary[]
   session: {
     /** 리프레시 쿠키가 살아 있는지. 브라우저 쿠키 대신 이 값으로 재발급 성공 여부를 정합니다. */
     loggedIn: boolean
@@ -16,6 +20,7 @@ interface MockDb {
 function createInitialDb(): MockDb {
   return {
     user: { id: 1, nickname: '지각대장', profileImageUrl: null },
+    groups: createMockGroups(),
     // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
     session: { loggedIn: true, accessToken: null, issuedCount: 0 },
   }
