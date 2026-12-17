@@ -3,7 +3,7 @@ import { secondaryAction } from '../components/actionStyles'
 import { PageTitle } from '../components/PageTitle'
 import { useGroups } from '../hooks/useGroups'
 import { useLogout } from '../hooks/useLogout'
-import { formatLocalDate, formatLocalTime } from '../lib/localDateTime'
+import { formatLocalDate, formatLocalTime, formatRelativeDay } from '../lib/localDateTime'
 
 const groupTypeLabel: Record<MeetingGroupSummary['type'], string> = {
   ONE_TIME: '일회성',
@@ -11,24 +11,31 @@ const groupTypeLabel: Record<MeetingGroupSummary['type'], string> = {
 }
 
 /**
- * 그룹 한 줄. 왼쪽은 약속 장소(종착역)로 들어오는 노선 조각, 오른쪽은 이름·장소·일정입니다.
+ * 그룹 한 줄. 왼쪽 표식은 노선 모양으로 종류를 함께 알려줍니다(글자로도 씁니다).
+ * - 일회성: 노선이 원에서 끝나는 종착역
+ * - 정기: 노선이 원을 지나 계속 이어지는 경유역
  * 상세 화면이 생기기 전이라 아직 링크가 아닙니다.
  */
 function GroupRow({ group }: { group: MeetingGroupSummary }) {
   const date = formatLocalDate(group.startDate)
   const time = formatLocalTime(group.meetingTime)
+  const relativeDay = formatRelativeDay(group.startDate)
+  const recurring = group.type === 'RECURRING'
 
   return (
     <li className="relative py-4 pl-10">
-      {/* 줄 위쪽 경계에서 내려온 노선이 종착역 원으로 들어옵니다. 원의 중심은 이름 줄 가운데(위에서 28px)입니다. */}
-      <span className="absolute top-0 left-[7px] h-7 w-2.5 bg-line" aria-hidden="true" />
+      {/* 원의 중심은 이름 줄 가운데(위에서 28px)입니다. */}
       <span
-        className="absolute top-4 left-0 size-6 rounded-full border-[5px] border-ink bg-paper"
+        className={`absolute top-0 left-[7px] w-1.5 bg-line ${recurring ? 'bottom-0' : 'h-7'}`}
+        aria-hidden="true"
+      />
+      <span
+        className="absolute top-[18px] left-0 size-5 rounded-full border-[3px] border-ink bg-paper"
         aria-hidden="true"
       />
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="truncate text-base font-bold">{group.name}</h2>
+          <h2 className="line-clamp-2 text-base font-bold">{group.name}</h2>
           {group.myRole === 'OWNER' && <span className="shrink-0 text-sm font-medium text-ink-soft">방장</span>}
         </div>
         <p className="truncate text-[15px] text-ink-soft">{group.placeName}</p>
@@ -36,11 +43,21 @@ function GroupRow({ group }: { group: MeetingGroupSummary }) {
           {groupTypeLabel[group.type]}
           <span aria-hidden="true"> · </span>
           <span className="sr-only">, </span>
-          <span className="font-sign font-semibold text-ink tabular-nums">
-            {date}
-            {group.type === 'RECURRING' && <span className="font-sans font-medium text-ink-soft">부터</span>}{' '}
-            {time}
-          </span>
+          {recurring ? (
+            <>
+              <time className="font-sign font-semibold text-ink tabular-nums">{time}</time>
+              <span aria-hidden="true"> · </span>
+              <span className="sr-only">, </span>
+              {relativeDay && <span className="font-semibold text-ink">{relativeDay} </span>}
+              {date} 시작
+            </>
+          ) : (
+            <>
+              {relativeDay && <span className="font-semibold text-ink">{relativeDay} </span>}
+              <span className="font-semibold text-ink">{date}</span>{' '}
+              <time className="font-sign font-semibold text-ink tabular-nums">{time}</time>
+            </>
+          )}
         </p>
       </div>
     </li>
@@ -73,7 +90,7 @@ function GroupList() {
     return (
       <div className="flex flex-col gap-2 py-10 text-center">
         <p className="text-lg font-bold">아직 속한 그룹이 없어요</p>
-        <p className="text-ink-soft text-pretty">그룹을 만들거나 초대받아 참여하면 여기에 보여요.</p>
+        <p className="text-pretty text-ink-soft">그룹을 만들거나 방장에게 받은 초대 코드로 참여하면 여기에 약속이 보여요.</p>
       </div>
     )
   }
@@ -111,19 +128,17 @@ export default function HomePage() {
   return (
     <section className="flex flex-1 flex-col">
       <PageTitle title="내 그룹" />
-      <p className="font-sign text-xl font-bold tracking-[-0.02em]">
-        OnTime
-      </p>
-      <h1 className="mt-6 mb-2 text-xl font-bold">내 그룹</h1>
+      <p className="font-sign text-sm font-semibold text-ink-soft">OnTime</p>
+      <h1 className="mt-2 mb-3 text-2xl font-bold">내 그룹</h1>
       <GroupList />
-      <div className="mt-auto pt-10">
+      <div className="mt-auto flex justify-center pt-10">
         <button
           type="button"
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
-          className={`w-full ${secondaryAction}`}
+          className="inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline disabled:opacity-50"
         >
-          로그아웃
+          {logout.isPending ? '로그아웃하고 있어요' : '로그아웃'}
         </button>
       </div>
     </section>

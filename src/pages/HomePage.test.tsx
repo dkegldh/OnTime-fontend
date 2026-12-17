@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../api/queryClient'
 import { clearAccessToken } from '../api/tokenStore'
 import { db, resetMockDb } from '../mocks/db'
@@ -14,6 +14,11 @@ afterAll(() => server.close())
 beforeEach(() => {
   resetMockDb()
   clearAccessToken()
+  // 상대 날짜 힌트가 기기 시계를 읽으므로 날짜만 고정합니다(한국 시각 2026-12-17 12:00). 타이머는 그대로 둡니다.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-17T03:00:00Z') })
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 const groupsUrl = '/api/v1/meeting-groups'
@@ -51,12 +56,16 @@ describe('홈 (내 그룹 목록)', () => {
     const oneTime = rowOf('금요일 저녁 모임')
     expect(oneTime).toHaveTextContent('강남역 11번 출구')
     expect(oneTime).toHaveTextContent('일회성')
-    expect(oneTime).toHaveTextContent('12월 18일 (금) 19:00')
+    expect(oneTime).toHaveTextContent('내일 12월 18일 (금) 19:00')
     expect(oneTime).toHaveTextContent('방장')
 
     const recurring = rowOf('알고리즘 스터디')
     expect(recurring).toHaveTextContent('정기')
-    expect(recurring).toHaveTextContent('12월 7일 (월)부터 10:00')
+    expect(recurring).toHaveTextContent('10:00')
+    expect(recurring).toHaveTextContent('12월 7일 (월) 시작')
+
+    // 6일 뒤보다 먼 약속에는 상대 날짜 힌트가 없습니다.
+    expect(rowOf('대학 동기 송년회 겸 오랜만에 다 같이 보는 자리')).toHaveTextContent(/일회성\W+12월 27일 \(일\) 18:30/)
     expect(recurring).not.toHaveTextContent('방장')
   })
 

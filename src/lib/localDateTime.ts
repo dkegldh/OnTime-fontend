@@ -24,9 +24,22 @@ function parseLocalDate(value: string): LocalDateParts | null {
   return { year, month, day }
 }
 
-/** 지금 한국 날짜의 연도 */
-function currentSeoulYear(now: Date): number {
-  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric' }).format(now))
+/** 지금 한국 날짜 */
+function seoulToday(now: Date): LocalDateParts {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(now)
+  const read = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value)
+  return { year: read('year'), month: read('month'), day: read('day') }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function toUtcDay({ year, month, day }: LocalDateParts): number {
+  return Date.UTC(year, month - 1, day) / DAY_MS
 }
 
 /**
@@ -37,7 +50,7 @@ export function formatLocalDate(value: string, now: Date = new Date()): string {
   const parts = parseLocalDate(value)
   if (!parts) return value
   const weekday = WEEKDAYS[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()]
-  const yearPrefix = parts.year === currentSeoulYear(now) ? '' : `${parts.year}년 `
+  const yearPrefix = parts.year === seoulToday(now).year ? '' : `${parts.year}년 `
   return `${yearPrefix}${parts.month}월 ${parts.day}일 (${weekday})`
 }
 
@@ -45,4 +58,21 @@ export function formatLocalDate(value: string, now: Date = new Date()): string {
 export function formatLocalTime(value: string): string {
   const match = LOCAL_TIME.exec(value)
   return match ? `${match[1]}:${match[2]}` : value
+}
+
+/** 상대 날짜 힌트를 붙이는 가장 먼 날(오늘부터 6일 뒤까지) */
+const RELATIVE_DAY_LIMIT = 6
+
+/**
+ * 한국 날짜 기준 상대 날짜 힌트: 오늘, 내일, `N일 뒤`(6일 뒤까지). 지났거나 더 먼 날, 형식이 맞지 않는 값은 null.
+ * 기기 시계로 계산한 표시 힌트일 뿐이고, 회차의 상태(지각·결석 등)는 서버 응답으로만 보여줍니다.
+ */
+export function formatRelativeDay(value: string, now: Date = new Date()): string | null {
+  const parts = parseLocalDate(value)
+  if (!parts) return null
+  const diff = toUtcDay(parts) - toUtcDay(seoulToday(now))
+  if (diff < 0 || diff > RELATIVE_DAY_LIMIT) return null
+  if (diff === 0) return '오늘'
+  if (diff === 1) return '내일'
+  return `${diff}일 뒤`
 }

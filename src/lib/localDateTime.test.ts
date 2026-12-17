@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLocalDate, formatLocalTime } from './localDateTime'
+import { formatLocalDate, formatLocalTime, formatRelativeDay } from './localDateTime'
 
 /** 한국 시각 2026-12-17 12:00 */
 const NOW = new Date('2026-12-17T03:00:00Z')
@@ -44,5 +44,33 @@ describe('formatLocalTime', () => {
   it('형식이 맞지 않으면 받은 값을 그대로 돌려준다', () => {
     expect(formatLocalTime('7:30')).toBe('7:30')
     expect(formatLocalTime('저녁')).toBe('저녁')
+  })
+})
+
+describe('formatRelativeDay', () => {
+  it('한국 날짜 기준 오늘·내일·N일 뒤(6일 뒤까지)를 알려준다', () => {
+    expect(formatRelativeDay('2026-12-17', NOW)).toBe('오늘')
+    expect(formatRelativeDay('2026-12-18', NOW)).toBe('내일')
+    expect(formatRelativeDay('2026-12-19', NOW)).toBe('2일 뒤')
+    expect(formatRelativeDay('2026-12-23', NOW)).toBe('6일 뒤')
+  })
+
+  it('지난 날, 7일 뒤부터, 형식이 맞지 않는 값은 힌트가 없다', () => {
+    expect(formatRelativeDay('2026-12-16', NOW)).toBeNull()
+    expect(formatRelativeDay('2026-12-24', NOW)).toBeNull()
+    expect(formatRelativeDay('2026-02-30', NOW)).toBeNull()
+  })
+
+  it('UTC 로는 전날이어도 한국 날짜로 센다', () => {
+    // UTC 2026-12-17T15:30Z = 한국 2026-12-18 00:30
+    const afterMidnightInSeoul = new Date('2026-12-17T15:30:00Z')
+    expect(formatRelativeDay('2026-12-18', afterMidnightInSeoul)).toBe('오늘')
+    expect(formatRelativeDay('2026-12-17', afterMidnightInSeoul)).toBeNull()
+  })
+
+  it('해가 바뀌어도 날 수를 이어 센다', () => {
+    const newYearsEve = new Date('2026-12-31T03:00:00Z')
+    expect(formatRelativeDay('2027-01-01', newYearsEve)).toBe('내일')
+    expect(formatRelativeDay('2027-01-03', newYearsEve)).toBe('3일 뒤')
   })
 })
