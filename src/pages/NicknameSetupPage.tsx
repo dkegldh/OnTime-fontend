@@ -34,7 +34,7 @@ export default function NicknameSetupPage() {
           </button>
         </div>
       )}
-      {me.isSuccess && <NicknameForm savedNickname={me.data.nickname ?? ''} />}
+      {me.isSuccess && <NicknameForm savedNickname={me.data.nickname} />}
     </section>
   )
 }

@@ -34,7 +34,7 @@ async function captureError(promise: Promise<unknown>): Promise<ApiError> {
 
 describe('목업 인증', () => {
   it('토큰 없이 부르면 401 → 재발급 → 재요청으로 내 정보를 받는다 (로그인된 상태로 시작)', async () => {
-    await expect(getMe()).resolves.toEqual({ id: 1, nickname: '지각대장' })
+    await expect(getMe()).resolves.toEqual({ id: 1, nickname: '지각대장', profileImageUrl: null })
     expect(getAccessToken()).toBe('mock-access-token-1')
   })
 
@@ -84,12 +84,16 @@ describe('목업 내 정보', () => {
     await expect(changeNickname('⏰'.repeat(20))).resolves.toMatchObject({ nickname: '⏰'.repeat(20) })
   })
 
-  it('비었거나 20자를 넘는 닉네임은 VALIDATION_FAILED 이고 바뀌지 않는다', async () => {
+  it('비었거나 20자를 넘는 닉네임은 VALIDATION_FAILED 와 사유별 문구로 거절되고 바뀌지 않는다', async () => {
     const empty = await captureError(changeNickname('   '))
     const tooLong = await captureError(changeNickname('가'.repeat(21)))
 
-    expect(empty).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
-    expect(tooLong).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+    expect(empty).toMatchObject({ status: 400, code: 'VALIDATION_FAILED', message: '닉네임을 입력해 주세요.' })
+    expect(tooLong).toMatchObject({
+      status: 400,
+      code: 'VALIDATION_FAILED',
+      message: '닉네임은 20자까지 쓸 수 있어요.',
+    })
     await expect(getMe()).resolves.toMatchObject({ nickname: '지각대장' })
   })
 })
