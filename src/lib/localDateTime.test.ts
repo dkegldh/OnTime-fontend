@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatLocalDate, formatLocalTime, formatRelativeDay } from './localDateTime'
+import {
+  formatLocalDate,
+  formatLocalTime,
+  formatRelativeDay,
+  formatTimeAfter,
+  isLocalDate,
+  seoulTodayString,
+} from './localDateTime'
 
 /** 한국 시각 2026-12-17 12:00 */
 const NOW = new Date('2026-12-17T03:00:00Z')
@@ -72,5 +79,29 @@ describe('formatRelativeDay', () => {
     const newYearsEve = new Date('2026-12-31T03:00:00Z')
     expect(formatRelativeDay('2027-01-01', newYearsEve)).toBe('내일')
     expect(formatRelativeDay('2027-01-03', newYearsEve)).toBe('3일 뒤')
+  })
+})
+
+describe('formatTimeAfter', () => {
+  it('분을 더한 시각을 돌려주고, 자정부터는 다음 날로 쓴다', () => {
+    expect(formatTimeAfter('19:00', 5)).toBe('19:05')
+    expect(formatTimeAfter('19:30', 60)).toBe('20:30')
+    expect(formatTimeAfter('23:00', 60)).toBe('다음 날 00:00')
+    expect(formatTimeAfter('23:30', 180)).toBe('다음 날 02:30')
+    expect(formatTimeAfter('', 5)).toBeNull()
+  })
+})
+
+describe('날짜 입력 도우미', () => {
+  it('오늘은 한국 날짜 기준이다', () => {
+    expect(seoulTodayString(new Date('2026-12-31T14:59:59Z'))).toBe('2026-12-31')
+    expect(seoulTodayString(new Date('2026-12-31T15:00:00Z'))).toBe('2027-01-01')
+  })
+
+  it('달력에 없는 날짜를 거른다', () => {
+    expect(isLocalDate('2028-02-29')).toBe(true)
+    expect(isLocalDate('2027-02-29')).toBe(false)
+    expect(isLocalDate('20261-01-01')).toBe(false)
+    expect(isLocalDate('')).toBe(false)
   })
 })

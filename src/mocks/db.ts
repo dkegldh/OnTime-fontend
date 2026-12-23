@@ -3,11 +3,14 @@ import { createMockGroups } from './data/groups'
 
 type UserResponse = components['schemas']['UserResponse']
 type MeetingGroupSummary = components['schemas']['MeetingGroupSummary']
+type MeetingGroupResponse = components['schemas']['MeetingGroupResponse']
 
 interface MockDb {
   user: UserResponse
   /** 내가 속한 그룹 (id 내림차순) */
   groups: MeetingGroupSummary[]
+  /** `Idempotency-Key` 별로 처음 성공한 생성 요청의 본문과 응답 */
+  createdByKey: Map<string, { body: string; group: MeetingGroupResponse }>
   session: {
     /** 리프레시 쿠키가 살아 있는지. 브라우저 쿠키 대신 이 값으로 재발급 성공 여부를 정합니다. */
     loggedIn: boolean
@@ -21,6 +24,7 @@ function createInitialDb(): MockDb {
   return {
     user: { id: 1, nickname: '지각대장', profileImageUrl: null },
     groups: createMockGroups(),
+    createdByKey: new Map(),
     // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
     session: { loggedIn: true, accessToken: null, issuedCount: 0 },
   }

@@ -1,9 +1,12 @@
 import { http, HttpResponse } from 'msw'
 import type { components } from '../../api/generated/schema'
+import { nextMeetingOf } from '../data/groups'
 import { db } from '../db'
 import { errorResponse, requireAuth, type ErrorResponse } from '../responses'
 
 type MeetingGroupPage = components['schemas']['CursorResponseMeetingGroupSummary']
+type CreateMeetingGroupRequest = components['schemas']['CreateMeetingGroupRequest']
+type MeetingGroupResponse = components['schemas']['MeetingGroupResponse']
 
 const DEFAULT_SIZE = 20
 const MAX_SIZE = 50
@@ -14,7 +17,93 @@ function readInt(value: string | null, fallback: number | null): number | null {
   return /^-?\d+$/.test(value) ? Number(value) : Number.NaN
 }
 
+const inRange = (value: number | null | undefined, min: number, max: number) =>
+  typeof value === 'number' && value >= min && value <= max
+const hasLength = (value: string | null | undefined, max: number) =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= max
+
+/** 백엔드 생성 규칙(일회성). 어기면 백엔드처럼 `필드 이름: 안내 문구`, 맞으면 null */
+function findInvalidField(body: CreateMeetingGroupRequest): string | null {
+  if (!hasLength(body.name, 30)) return 'name: 이름을 1~30자로 입력해 주세요.'
+  if (!hasLength(body.placeName, 50)) return 'placeName: 장소 이름을 1~50자로 입력해 주세요.'
+  if (!inRange(body.latitude, -90, 90)) return 'latitude: 위도를 확인해 주세요.'
+  if (!inRange(body.longitude, -180, 180)) return 'longitude: 경도를 확인해 주세요.'
+  if (!inRange(body.graceMinutes, 0, 60)) return 'graceMinutes: 0~60 사이로 입력해 주세요.'
+  if (!inRange(body.absentAfterMinutes, 1, 180)) return 'absentAfterMinutes: 1~180 사이로 입력해 주세요.'
+  if (!inRange(body.arrivalRadiusM, 50, 1000)) return 'arrivalRadiusM: 50~1000 사이로 입력해 주세요.'
+  if (body.absentAfterMinutes <= body.graceMinutes) {
+    return 'absentAfterLongerThanGrace: 결석 판정 시간은 유예시간보다 길어야 해요.'
+  }
+  const fineComplete =
+    body.fineType === 'MONEY' ? inRange(body.fineAmount, 1, 1_000_000) : hasLength(body.penaltyText, 100)
+  return fineComplete ? null : 'fineRuleComplete: 벌금은 1원~1,000,000원, 벌칙은 100자 이내로 입력해 주세요.'
+}
+
+function createdResponse(group: MeetingGroupResponse, replayed: boolean) {
+  const headers = new Headers({ Location: `/api/v1/meeting-groups/${group.id}` })
+  if (replayed) headers.set('Idempotent-Replayed', 'true')
+  return HttpResponse.json<MeetingGroupResponse>(group, { status: 201, headers })
+}
+
 export const groupHandlers = [
+  // 일회성 생성만 흉내 냅니다. 정기 모임은 F4 에서 더합니다.
+  http.post<never, CreateMeetingGroupRequest, MeetingGroupResponse | ErrorResponse>(
+    '/api/v1/meeting-groups',
+    async ({ request }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+
+      const key = request.headers.get('Idempotency-Key')
+      const rawBody = await request.text()
+      const previous = key === null ? undefined : db.createdByKey.get(key)
+      if (previous) {
+        return previous.body === rawBody
+          ? createdResponse(previous.group, true)
+          : errorResponse(
+              422,
+              'IDEMPOTENCY_KEY_REUSED',
+              '같은 Idempotency-Key 로 다른 요청을 보냈어요. 새 키로 보내 주세요.',
+            )
+      }
+
+      const body = JSON.parse(rawBody) as CreateMeetingGroupRequest
+      const invalid = findInvalidField(body)
+      if (invalid) return errorResponse(400, 'VALIDATION_FAILED', invalid)
+      const meetingAt = Date.parse(`${body.startDate}T${body.meetingTime}:00+09:00`)
+      if (Number.isNaN(meetingAt)) return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.')
+      if (meetingAt <= Date.now()) {
+        return errorResponse(400, 'MEETING_TIME_IN_PAST', '약속 시간은 지금 이후로 정해 주세요.')
+      }
+
+      const money = body.fineType === 'MONEY'
+      const group: MeetingGroupResponse = {
+        id: Math.max(0, ...db.groups.map(({ id }) => id)) + 1,
+        name: body.name,
+        type: 'ONE_TIME',
+        placeName: body.placeName,
+        latitude: body.latitude,
+        longitude: body.longitude,
+        startDate: body.startDate,
+        endDate: null,
+        daysOfWeek: null,
+        meetingTime: body.meetingTime,
+        graceMinutes: body.graceMinutes,
+        absentAfterMinutes: body.absentAfterMinutes,
+        arrivalRadiusM: body.arrivalRadiusM,
+        fineType: body.fineType,
+        fineAmount: money ? (body.fineAmount ?? 0) : 0,
+        penaltyText: money ? null : (body.penaltyText ?? null),
+        myRole: 'OWNER',
+        createdAt: new Date().toISOString(),
+      }
+      const { id, name, type, placeName, startDate, meetingTime, myRole } = group
+      const seed = { id, name, type, placeName, startDate, meetingTime, myRole }
+      db.groups = [{ ...seed, ...nextMeetingOf(seed, Date.now()) }, ...db.groups]
+      if (key !== null) db.createdByKey.set(key, { body: rawBody, group })
+      return createdResponse(group, false)
+    },
+  ),
+
   http.get<never, never, MeetingGroupPage | ErrorResponse>('/api/v1/meeting-groups', ({ request }) => {
     const unauthorized = requireAuth(request)
     if (unauthorized) return unauthorized

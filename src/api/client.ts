@@ -24,6 +24,8 @@ export interface RequestOptions {
   body?: unknown
   /** 값이 null, undefined 인 항목은 보내지 않습니다. */
   query?: Record<string, QueryValue>
+  /** 추가로 보낼 헤더(예: `Idempotency-Key`). 재발급 뒤 다시 보낼 때도 그대로 붙습니다. */
+  headers?: Record<string, string>
   signal?: AbortSignal
 }
 
@@ -105,7 +107,8 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
 }
 
 async function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
-  const headers = new Headers({ Accept: 'application/json' })
+  const headers = new Headers(options.headers)
+  headers.set('Accept', 'application/json')
   if (options.body !== undefined) {
     headers.set('Content-Type', 'application/json')
   }

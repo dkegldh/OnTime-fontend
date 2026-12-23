@@ -36,6 +36,17 @@ function seoulToday(now: Date): LocalDateParts {
   return { year: read('year'), month: read('month'), day: read('day') }
 }
 
+/** 지금 한국 날짜(`YYYY-MM-DD`). 날짜 입력의 힌트로만 쓰고, 지난 약속인지는 서버가 판정합니다. */
+export function seoulTodayString(now: Date = new Date()): string {
+  const { year, month, day } = seoulToday(now)
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** 달력에 있는 `YYYY-MM-DD` 인지 */
+export function isLocalDate(value: string): boolean {
+  return parseLocalDate(value) !== null
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 function toUtcDay({ year, month, day }: LocalDateParts): number {
@@ -75,4 +86,19 @@ export function formatRelativeDay(value: string, now: Date = new Date()): string
   if (diff === 0) return '오늘'
   if (diff === 1) return '내일'
   return `${diff}일 뒤`
+}
+
+const DAY_MINUTES = 24 * 60
+
+/**
+ * 시각에 분을 더합니다: `19:00` + 5 → `19:05`, 자정을 넘으면 `다음 날 00:30`(하루 안의 분만 다룸).
+ * 형식이 맞지 않으면 null.
+ */
+export function formatTimeAfter(value: string, minutes: number): string | null {
+  const match = LOCAL_TIME.exec(value)
+  if (!match) return null
+  const total = Number(match[1]) * 60 + Number(match[2]) + minutes
+  const inDay = total % DAY_MINUTES
+  const time = `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`
+  return total >= DAY_MINUTES ? `다음 날 ${time}` : time
 }
