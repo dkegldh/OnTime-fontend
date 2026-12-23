@@ -3,4 +3,4 @@ export const primaryAction =
   'inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-6 font-semibold text-paper transition-colors hover:bg-ink/90 disabled:opacity-50 aria-disabled:opacity-50'
 
 export const secondaryAction =
-  'inline-flex min-h-12 items-center justify-center rounded-xl border border-rule bg-paper px-6 font-semibold text-ink transition-colors hover:bg-wash disabled:opacity-50'
+  'inline-flex min-h-12 items-center justify-center rounded-xl border border-rule bg-paper px-6 font-semibold text-ink transition-colors hover:bg-wash disabled:opacity-50 aria-disabled:opacity-50'

@@ -33,3 +33,32 @@ export function createGroup(
     headers: { 'Idempotency-Key': idempotencyKey },
   })
 }
+
+export type GroupMember = components['schemas']['GroupMemberSummary']
+export type GroupMemberPage = components['schemas']['CursorResponseGroupMemberSummary']
+export type InviteCode = components['schemas']['InviteCodeResponse']
+
+/** 그룹 상세. 멤버만 볼 수 있습니다. */
+export function getGroup(groupId: number, signal?: AbortSignal): Promise<MeetingGroup> {
+  return apiRequest<MeetingGroup>(`/api/v1/meeting-groups/${groupId}`, { signal })
+}
+
+export interface ListGroupMembersParams {
+  /** 이전 응답의 `nextCursor`. 첫 페이지는 비웁니다. */
+  cursor?: number
+  signal?: AbortSignal
+}
+
+/** 멤버 목록 (참여 순 커서 페이지네이션) */
+export function listGroupMembers(
+  groupId: number,
+  { cursor, signal }: ListGroupMembersParams = {},
+): Promise<GroupMemberPage> {
+  return apiRequest<GroupMemberPage>(`/api/v1/meeting-groups/${groupId}/members`, { query: { cursor }, signal })
+}
+
+/** 초대 코드 발급(방장만). 전에 만든 코드는 바로 무효가 되고, 만든 코드를 다시 조회하는 API 는 없습니다. */
+export async function issueInviteCode(groupId: number): Promise<InviteCode> {
+  const { data } = await apiCreate<InviteCode>(`/api/v1/meeting-groups/${groupId}/invite-codes`)
+  return data
+}
