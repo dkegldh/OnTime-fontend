@@ -4,6 +4,7 @@ import type { Place } from '../api/places'
 import { usePlaceSearch } from '../hooks/usePlaceSearch'
 import { isPlaceNameValid, PLACE_NAME_MAX_LENGTH, placeNameLength } from '../lib/placeName'
 import { secondaryAction } from './actionStyles'
+import { textField } from './fieldStyles'
 
 /** 그룹 생성 요청에 그대로 넣는 약속 장소 */
 export type SelectedPlace = Pick<
@@ -18,10 +19,9 @@ interface PlacePickerProps {
    * 이름이 비었거나 길어도 그대로 알리므로, 제출 전에 `isPlaceNameValid` 로 확인합니다.
    */
   onChange: (place: SelectedPlace) => void
+  /** 장소를 고르지 않고 제출했을 때처럼, 검색 칸에 보여줄 안내 */
+  error?: string
 }
-
-const textField =
-  'min-h-12 w-full min-w-0 rounded-xl border border-rule bg-paper px-4 text-base outline-offset-0 placeholder:text-ink-soft aria-invalid:border-ink'
 
 const textAction = 'inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4'
 
@@ -42,7 +42,7 @@ function isPlainEnter(event: KeyboardEvent): boolean {
  * 약속 장소 고르기: 검색 → 결과 고르기 → 이름 고치기.
  * 이름을 고쳐도 좌표는 고른 결과 그대로입니다. 그룹 생성 폼 안에 들어가므로 `<form>` 을 쓰지 않습니다.
  */
-export function PlacePicker({ value, onChange }: PlacePickerProps) {
+export function PlacePicker({ value, onChange, error }: PlacePickerProps) {
   const [reselecting, setReselecting] = useState(false)
   // 검색 화면을 닫았다 다시 열어도 이어서 고를 수 있게 검색어를 여기에 둡니다.
   const [input, setInput] = useState('')
@@ -107,6 +107,7 @@ export function PlacePicker({ value, onChange }: PlacePickerProps) {
           inputRef={searchInputRef}
           onPick={pick}
           current={value}
+          requiredError={error}
           currentAddress={sourcePlace?.address ?? null}
           onCancel={() => {
             nextFocus.current = 'selected'
@@ -128,6 +129,7 @@ interface PlaceSearchProps {
   /** 다시 고르는 중이면 지금 장소, 처음 고르면 null */
   current: SelectedPlace | null
   currentAddress: string | null
+  requiredError?: string
   onCancel: () => void
 }
 
@@ -140,6 +142,7 @@ function PlaceSearch({
   onPick,
   current,
   currentAddress,
+  requiredError,
   onCancel,
 }: PlaceSearchProps) {
   const [emptySubmitted, setEmptySubmitted] = useState(false)
@@ -154,7 +157,9 @@ function PlaceSearch({
     : search.isError && !search.isFetching
       ? search.error.message
       : null
-  const inputInvalid = emptySubmitted || (errorMessage !== null && search.error?.code === 'VALIDATION_FAILED')
+  // 검색 실패 안내가 있으면 그쪽을 먼저 보여줍니다.
+  const shownError = errorMessage ?? requiredError ?? null
+  const inputInvalid = emptySubmitted || shownError === requiredError || (errorMessage !== null && search.error?.code === 'VALIDATION_FAILED')
 
   function submit() {
     // 서버와 같이 이어진 공백을 한 칸으로 줄여, 같은 검색어를 다시 요청하지 않습니다.
@@ -233,7 +238,7 @@ function PlaceSearch({
             }}
             onKeyDown={handleKeyDown}
             aria-invalid={inputInvalid || undefined}
-            aria-describedby={errorMessage ? `${hintId} ${errorId}` : hintId}
+            aria-describedby={shownError ? `${hintId} ${errorId}` : hintId}
             className={textField}
           />
           <button type="button" onClick={submit} className={`shrink-0 ${secondaryAction}`}>
@@ -243,9 +248,9 @@ function PlaceSearch({
         <p id={hintId} className="text-sm text-ink-soft">
           도로명 주소나 건물 이름으로 검색해 주세요. 가게는 이름 대신 주소로 찾아 주세요.
         </p>
-        {errorMessage && (
-          <p id={errorId} role="alert" className="text-sm font-semibold">
-            {errorMessage}
+        {shownError && (
+          <p id={errorId} role={errorMessage ? 'alert' : undefined} className="text-sm font-semibold">
+            {shownError}
           </p>
         )}
       </div>
