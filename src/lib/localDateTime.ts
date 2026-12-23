@@ -122,14 +122,16 @@ const seoulDateTime = new Intl.DateTimeFormat('en-CA', {
 })
 
 /**
- * 서버 시각(UTC ISO-8601)을 한국 시각으로: `2026-12-30T10:00:00Z` → `12월 30일 (수) 19:00`.
- * 초는 버립니다. 형식이 맞지 않으면 받은 값을 그대로 돌려줍니다.
+ * 서버 시각(UTC ISO-8601)을 한국 날짜와 시각으로: `2026-12-30T10:00:00Z` → `12월 30일 (수)`, `19:00`.
+ * 시각만 다른 서체로 쓰려고 나눠서 돌려줍니다. 초는 버리고, 형식이 맞지 않으면 null.
  */
-export function formatDateTime(value: string, now: Date = new Date()): string {
+export function formatDateTime(value: string, now: Date = new Date()): { date: string; time: string } | null {
   const instant = new Date(value)
-  if (Number.isNaN(instant.getTime())) return value
+  if (Number.isNaN(instant.getTime())) return null
   const parts = seoulDateTime.formatToParts(instant)
   const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
-  const date = formatLocalDate(`${read('year')}-${read('month')}-${read('day')}`, now)
-  return `${date} ${read('hour')}:${read('minute')}`
+  return {
+    date: formatLocalDate(`${read('year')}-${read('month')}-${read('day')}`, now),
+    time: `${read('hour')}:${read('minute')}`,
+  }
 }

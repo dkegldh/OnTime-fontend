@@ -86,6 +86,7 @@ describe('그룹 상세', () => {
     await userEvent.click(button('멤버 더 보기'))
 
     await waitFor(() => expect(within(members).getAllByRole('listitem')).toHaveLength(24))
+    expect(within(members).getAllByRole('listitem')[20]).toHaveFocus()
     expect(screen.queryByRole('button', { name: '멤버 더 보기' })).not.toBeInTheDocument()
   })
 })
@@ -138,16 +139,20 @@ describe('초대 코드', () => {
 
   it('누르기 전에 이전 코드가 막힌다고 알리고, 만들면 코드와 만료 일시를 보여주고 복사한다', async () => {
     renderDetail(24)
-    expect(await screen.findByText(/전에 만든 코드가 있으면 그 코드는 바로 쓸 수 없게 돼요/)).toBeInTheDocument()
+    expect(await screen.findByText('이미 보낸 코드가 있으면 그 코드는 바로 쓸 수 없게 돼요.')).toBeInTheDocument()
 
     await userEvent.click(button('초대 코드 만들기'))
 
-    expect(await screen.findByText('12월 24일 (목) 12:00까지 쓸 수 있어요.')).toBeInTheDocument()
-    expect(screen.getByText(currentCode())).toHaveFocus()
+    expect(await screen.findByText(/까지 쓸 수 있어요/)).toHaveTextContent('12월 24일 (목) 12:00까지 쓸 수 있어요.')
+    // 직접 선택해도 코드만 잡히도록, 숨은 라벨은 코드 글자 밖에 있습니다.
+    const code = screen.getByText(currentCode())
+    expect(code).toHaveTextContent(new RegExp(`^${currentCode()}$`))
+    expect(code.parentElement).toHaveFocus()
 
     await userEvent.click(button('복사'))
     expect(copyText).toHaveBeenCalledExactlyOnceWith(currentCode())
-    expect(await screen.findByText('초대 코드를 복사했어요.')).toHaveAttribute('role', 'status')
+    await screen.findByText('초대 코드를 복사했어요.')
+    expect(screen.getByRole('status')).toHaveTextContent('초대 코드를 복사했어요.')
   })
 
   it('복사하지 못하면 직접 복사하도록 안내한다', async () => {

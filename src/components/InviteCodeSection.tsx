@@ -3,6 +3,7 @@ import { useInviteCode } from '../hooks/useInviteCode'
 import { formatDateTime } from '../lib/localDateTime'
 import { copyText } from '../platform/clipboard'
 import { primaryAction, secondaryAction } from './actionStyles'
+import { TimeText } from './TimeText'
 
 type CopyResult = 'copied' | 'failed' | null
 
@@ -36,9 +37,12 @@ export function InviteCodeSection({ groupId }: { groupId: number }) {
   }
 
   async function copy(code: string) {
+    // 다시 눌러도 안내가 새로 나오도록 먼저 지웁니다.
+    setCopyResult(null)
     setCopyResult((await copyText(code)) ? 'copied' : 'failed')
   }
 
+  const expiresAt = inviteCode ? formatDateTime(inviteCode.expiresAt) : null
   const createLabel = issue.isPending ? '만들고 있어요' : inviteCode ? '새로 만들기' : '초대 코드 만들기'
 
   return (
@@ -49,26 +53,43 @@ export function InviteCodeSection({ groupId }: { groupId: number }) {
 
       {inviteCode ? (
         <>
-          <div className="flex items-center justify-between gap-3 border-y border-rule py-3">
-            <div className="min-w-0">
-              <p
-                ref={codeRef}
-                tabIndex={-1}
-                className="rounded-lg font-sign text-[28px] leading-tight font-semibold tracking-wider select-all"
+          <div>
+            <div className="flex items-center justify-between gap-3 border-y border-rule py-3">
+              <div className="min-w-0">
+                <p
+                  ref={codeRef}
+                  tabIndex={-1}
+                  className="rounded-lg font-sign text-[28px] leading-tight font-semibold tracking-wider"
+                >
+                  <span className="sr-only select-none">초대 코드 </span>
+                  {/* 길게 눌러 직접 복사해도 코드만 선택되게 합니다. */}
+                  <span className="select-all">{inviteCode.code}</span>
+                </p>
+                {expiresAt && (
+                  <p className="mt-1 text-sm text-ink-soft">
+                    {expiresAt.date} <TimeText>{expiresAt.time}</TimeText>까지 쓸 수 있어요.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void copy(inviteCode.code)}
+                className={`shrink-0 ${confirming ? secondaryAction : primaryAction}`}
               >
-                <span className="sr-only">초대 코드 </span>
-                {inviteCode.code}
-              </p>
-              <p className="mt-1 text-sm text-ink-soft">{formatDateTime(inviteCode.expiresAt)}까지 쓸 수 있어요.</p>
+                복사
+              </button>
             </div>
-            <button type="button" onClick={() => void copy(inviteCode.code)} className={`shrink-0 ${confirming ? secondaryAction : primaryAction}`}>
-              복사
-            </button>
+            {/* 비어 있을 때도 남겨 둬야 스크린 리더가 바뀐 안내를 읽습니다. */}
+            <p role="status" className="text-sm font-medium">
+              {copyResult && (
+                <span className="block pt-3">
+                  {copyResult === 'copied'
+                    ? '초대 코드를 복사했어요.'
+                    : '복사하지 못했어요. 코드를 길게 눌러 직접 복사해 주세요.'}
+                </span>
+              )}
+            </p>
           </div>
-          <p role="status" className="text-sm font-medium empty:hidden">
-            {copyResult === 'copied' && '초대 코드를 복사했어요.'}
-            {copyResult === 'failed' && '복사하지 못했어요. 코드를 길게 눌러 직접 복사해 주세요.'}
-          </p>
           {confirming ? (
             <div className="flex flex-col gap-3">
               <p ref={confirmRef} tabIndex={-1} className="rounded-lg text-pretty text-[15px]">
@@ -100,7 +121,9 @@ export function InviteCodeSection({ groupId }: { groupId: number }) {
           ) : (
             <div>
               <p className="text-pretty text-sm text-ink-soft">
-                새로고침하면 이 코드를 다시 볼 수 없으니 지금 복사해 보내 주세요.
+                {copyResult === 'copied'
+                  ? '새로고침하면 이 코드를 다시 볼 수 없어요.'
+                  : '새로고침하면 이 코드를 다시 볼 수 없으니 지금 복사해 보내 주세요.'}
               </p>
               <button
                 ref={reissueRef}
@@ -120,8 +143,9 @@ export function InviteCodeSection({ groupId }: { groupId: number }) {
       ) : (
         <>
           <p className="text-pretty text-[15px] text-ink-soft">
-            7일 동안 쓸 수 있는 코드를 만들어 친구에게 보내요. 전에 만든 코드가 있으면 그 코드는 바로 쓸 수 없게 돼요.
+            7일 동안 쓸 수 있는 코드를 만들어 친구에게 보내요.
           </p>
+          <p className="text-pretty text-[15px] font-medium">이미 보낸 코드가 있으면 그 코드는 바로 쓸 수 없게 돼요.</p>
           <button type="button" onClick={create} aria-disabled={issue.isPending || undefined} className={primaryAction}>
             {createLabel}
           </button>

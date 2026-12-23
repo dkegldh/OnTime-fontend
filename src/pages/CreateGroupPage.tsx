@@ -5,6 +5,7 @@ import { BackLink } from '../components/BackLink'
 import { textField } from '../components/fieldStyles'
 import { PageTitle } from '../components/PageTitle'
 import { PlacePicker } from '../components/PlacePicker'
+import { TimeText } from '../components/TimeText'
 import { useCreateGroup } from '../hooks/useCreateGroup'
 import type { CreatedGroupState } from '../lib/createdGroupNotice'
 import {
@@ -207,7 +208,7 @@ function ScheduleFields({ values, errors, serverError, onChange }: SectionProps 
         {complete && (
           <p className="text-[15px]">
             <span className="font-semibold">{formatLocalDate(values.startDate)}</span>{' '}
-            <TimeText value={formatLocalTime(values.meetingTime)} />에 만나요.
+            <TimeText>{formatLocalTime(values.meetingTime)}</TimeText>에 만나요.
           </p>
         )}
         <p id={hintId} className={fieldHint}>
@@ -313,15 +314,11 @@ function RuleSummary({ values }: { values: GroupFormValues }) {
 
   return (
     <p className="mt-3 text-[15px]">
-      <TimeText value={lateAt} />
-      부터 지각, <TimeText value={absentAt} />
+      <TimeText>{lateAt}</TimeText>
+      부터 지각, <TimeText>{absentAt}</TimeText>
       부터 결석이에요.
     </p>
   )
-}
-
-function TimeText({ value }: { value: string }) {
-  return <span className="font-sign font-semibold tabular-nums">{value}</span>
 }
 
 function FineFields({ values, errors, onChange }: SectionProps) {

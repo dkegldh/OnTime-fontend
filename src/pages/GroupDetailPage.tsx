@@ -8,6 +8,7 @@ import { CreatedGroupNotice } from '../components/CreatedGroupNotice'
 import { GroupMembers } from '../components/GroupMembers'
 import { InviteCodeSection } from '../components/InviteCodeSection'
 import { PageTitle } from '../components/PageTitle'
+import { TimeText } from '../components/TimeText'
 import { useGroup } from '../hooks/useGroup'
 import { groupTypeLabel } from '../lib/groupLabels'
 import { formatLocalDate, formatLocalTime, formatRelativeDay, formatTimeAfter, formatWeekdays } from '../lib/localDateTime'
@@ -91,10 +92,6 @@ function GroupContent({ group }: { group: MeetingGroup }) {
   )
 }
 
-function Time({ children }: { children: ReactNode }) {
-  return <span className="font-sign font-semibold tabular-nums">{children}</span>
-}
-
 /** 노선 위의 약속 장소. 홈 목록과 같이 일회성은 종착역, 정기는 계속 이어지는 경유역으로 그립니다. */
 function Schedule({ group }: { group: MeetingGroup }) {
   const recurring = group.type === 'RECURRING'
@@ -110,7 +107,7 @@ function Schedule({ group }: { group: MeetingGroup }) {
       <span className="relative size-8 shrink-0 rounded-full border-[6px] border-ink bg-paper" aria-hidden="true" />
       <div className="min-w-0">
         <p className="text-lg font-bold">
-          {recurring ? formatWeekdays(group.daysOfWeek ?? []) : formatLocalDate(group.startDate)} <Time>{time}</Time>
+          {recurring ? formatWeekdays(group.daysOfWeek ?? []) : formatLocalDate(group.startDate)} <TimeText>{time}</TimeText>
           {relativeDay && <span className="ml-2 text-sm font-semibold text-ink-soft">{relativeDay}</span>}
         </p>
         {recurring && (
@@ -140,7 +137,7 @@ function Rules({ group }: { group: MeetingGroup }) {
           term="지각"
           when={
             <>
-              {lateAt ? <Time>{lateAt}</Time> : `약속 ${group.graceMinutes}분 뒤`}부터
+              {lateAt ? <TimeText>{lateAt}</TimeText> : `약속 ${group.graceMinutes}분 뒤`}부터
             </>
           }
           result={money ? formatWon(group.fineAmount) : '벌칙 1회'}
@@ -149,7 +146,7 @@ function Rules({ group }: { group: MeetingGroup }) {
           term="결석"
           when={
             <>
-              {absentAt ? <Time>{absentAt}</Time> : `약속 ${group.absentAfterMinutes}분 뒤`}부터
+              {absentAt ? <TimeText>{absentAt}</TimeText> : `약속 ${group.absentAfterMinutes}분 뒤`}부터
             </>
           }
           result={money ? formatWon(group.fineAmount * 2) : '벌칙 2회'}
@@ -159,7 +156,7 @@ function Rules({ group }: { group: MeetingGroup }) {
           term="도착"
           when={
             <>
-              장소 <Time>{group.arrivalRadiusM}m</Time> 안에서 누를 수 있어요
+              장소 <TimeText>{group.arrivalRadiusM}m</TimeText> 안에서 누를 수 있어요
             </>
           }
         />

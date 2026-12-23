@@ -110,11 +110,11 @@ describe('날짜 입력 도우미', () => {
 
 describe('formatDateTime', () => {
   it('UTC 시각을 한국 날짜와 시각으로 바꾼다', () => {
-    expect(formatDateTime('2026-12-24T03:00:59Z', NOW)).toBe('12월 24일 (목) 12:00')
+    expect(formatDateTime('2026-12-24T03:00:59Z', NOW)).toEqual({ date: '12월 24일 (목)', time: '12:00' })
     // 한국에서는 날짜가 넘어가고, 자정은 24:00 이 아니라 00:00 입니다.
-    expect(formatDateTime('2026-12-24T15:00:00Z', NOW)).toBe('12월 25일 (금) 00:00')
-    expect(formatDateTime('2026-12-31T15:30:00.123456Z', NOW)).toBe('2027년 1월 1일 (금) 00:30')
-    expect(formatDateTime('언젠가', NOW)).toBe('언젠가')
+    expect(formatDateTime('2026-12-24T15:00:00Z', NOW)).toEqual({ date: '12월 25일 (금)', time: '00:00' })
+    expect(formatDateTime('2026-12-31T15:30:00.123456Z', NOW)).toEqual({ date: '2027년 1월 1일 (금)', time: '00:30' })
+    expect(formatDateTime('언젠가', NOW)).toBeNull()
   })
 })
 
