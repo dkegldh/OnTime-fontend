@@ -7,7 +7,6 @@ import { PageTitle } from '../components/PageTitle'
 import { PlacePicker } from '../components/PlacePicker'
 import { TimeText } from '../components/TimeText'
 import { useCreateGroup } from '../hooks/useCreateGroup'
-import type { CreatedGroupState } from '../lib/createdGroupNotice'
 import {
   GROUP_LIMITS,
   initialGroupForm,
@@ -16,6 +15,7 @@ import {
   validateGroupForm,
   type GroupFormValues,
 } from '../lib/groupForm'
+import type { GroupNoticeState } from '../lib/groupNotice'
 import { isPlainEnter } from '../lib/keyboard'
 import { formatLocalDate, formatLocalTime, formatTimeAfter, isLocalDate, seoulTodayString } from '../lib/localDateTime'
 import { formatWon } from '../lib/money'
@@ -60,7 +60,7 @@ export default function CreateGroupPage() {
     }
     createGroup.mutate(request, {
       onSuccess: (group) => {
-        const state: CreatedGroupState = { createdGroupName: group.name }
+        const state: GroupNoticeState = { groupNotice: { kind: 'created', groupName: group.name } }
         void navigate(`/groups/${group.id}`, { replace: true, state })
       },
       onError: (error) => {

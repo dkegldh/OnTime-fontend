@@ -147,9 +147,14 @@ export default function HomePage() {
       </div>
       {/* 목록이 길어도 엄지가 닿는 화면 아래에 남깁니다. */}
       <div className="sticky bottom-0 -mb-6 bg-paper pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <Link to="/groups/new" className={`w-full ${primaryAction}`}>
-          약속 만들기
-        </Link>
+        <div className="grid grid-cols-2 gap-2">
+          <Link to="/groups/join" className={`px-2! whitespace-nowrap ${secondaryAction}`}>
+            초대 코드로 참여
+          </Link>
+          <Link to="/groups/new" className={`px-2! whitespace-nowrap ${primaryAction}`}>
+            약속 만들기
+          </Link>
+        </div>
       </div>
     </section>
   )

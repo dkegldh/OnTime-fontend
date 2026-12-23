@@ -4,8 +4,8 @@ import type { ApiError } from '../api/errors'
 import type { MeetingGroup } from '../api/groups'
 import { primaryAction, secondaryAction } from '../components/actionStyles'
 import { BackLink } from '../components/BackLink'
-import { CreatedGroupNotice } from '../components/CreatedGroupNotice'
 import { GroupMembers } from '../components/GroupMembers'
+import { GroupNotice } from '../components/GroupNotice'
 import { InviteCodeSection } from '../components/InviteCodeSection'
 import { PageTitle } from '../components/PageTitle'
 import { TimeText } from '../components/TimeText'
@@ -81,7 +81,7 @@ function GroupContent({ group }: { group: MeetingGroup }) {
         {groupTypeLabel[group.type]}
         {isOwner && ', 내가 방장이에요'}
       </p>
-      <CreatedGroupNotice />
+      <GroupNotice />
       <div className="mt-6 flex flex-col gap-9">
         <Schedule group={group} />
         {isOwner && <InviteCodeSection groupId={group.id} />}

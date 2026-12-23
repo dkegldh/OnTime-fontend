@@ -37,6 +37,7 @@ export function createGroup(
 export type GroupMember = components['schemas']['GroupMemberSummary']
 export type GroupMemberPage = components['schemas']['CursorResponseGroupMemberSummary']
 export type InviteCode = components['schemas']['InviteCodeResponse']
+export type JoinGroupRequest = components['schemas']['JoinGroupRequest']
 
 /** 그룹 상세. 멤버만 볼 수 있습니다. */
 export function getGroup(groupId: number, signal?: AbortSignal): Promise<MeetingGroup> {
@@ -60,5 +61,11 @@ export function listGroupMembers(
 /** 초대 코드 발급(방장만). 전에 만든 코드는 바로 무효가 되고, 만든 코드를 다시 조회하는 API 는 없습니다. */
 export async function issueInviteCode(groupId: number): Promise<InviteCode> {
   const { data } = await apiCreate<InviteCode>(`/api/v1/meeting-groups/${groupId}/invite-codes`)
+  return data
+}
+
+/** 초대 코드로 참여. 코드가 주소에 남지 않도록 본문으로 보냅니다. 응답은 참여한 그룹의 상세입니다. */
+export async function joinGroup(body: JoinGroupRequest): Promise<MeetingGroup> {
+  const { data } = await apiCreate<MeetingGroup>('/api/v1/meeting-groups/members', { body })
   return data
 }
