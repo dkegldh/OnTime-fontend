@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import type { MeetingGroupSummary } from '../api/groups'
-import { secondaryAction } from '../components/actionStyles'
+import { primaryAction, secondaryAction } from '../components/actionStyles'
 import { PageTitle } from '../components/PageTitle'
 import { useGroups } from '../hooks/useGroups'
 import { useLogout } from '../hooks/useLogout'
+import { readCreatedGroupName } from '../lib/createdGroupNotice'
 import { formatLocalDate, formatLocalTime, formatRelativeDay } from '../lib/localDateTime'
 
 const groupTypeLabel: Record<MeetingGroupSummary['type'], string> = {
@@ -90,7 +93,7 @@ function GroupList() {
     return (
       <div className="flex flex-col gap-2 py-10 text-center">
         <p className="text-lg font-bold">아직 속한 그룹이 없어요</p>
-        <p className="text-pretty text-ink-soft">그룹을 만들거나 방장에게 받은 초대 코드로 참여하면 여기에 약속이 보여요.</p>
+        <p className="text-pretty text-ink-soft">약속을 만들거나 방장에게 받은 초대 코드로 참여하면 여기에 약속이 보여요.</p>
       </div>
     )
   }
@@ -121,6 +124,24 @@ function GroupList() {
   )
 }
 
+/** 방금 만든 약속 안내. 한 번 보여준 뒤 주소 기록에서 지워 새로고침하면 다시 나오지 않습니다. */
+function CreatedNotice() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [name] = useState(() => readCreatedGroupName(location.state))
+
+  useEffect(() => {
+    if (readCreatedGroupName(location.state) !== null) void navigate('.', { replace: true, state: null })
+  }, [location.state, navigate])
+
+  if (name === null) return null
+  return (
+    <p role="status" className="mb-4 rounded-xl bg-wash px-4 py-3 text-[15px]">
+      <span className="font-semibold">‘{name}’</span> 약속을 만들었어요.
+    </p>
+  )
+}
+
 /** 로그인 뒤 첫 화면: 내가 속한 그룹 목록 */
 export default function HomePage() {
   const logout = useLogout()
@@ -130,6 +151,7 @@ export default function HomePage() {
       <PageTitle title="내 그룹" />
       <p className="font-sign text-sm font-semibold text-ink-soft">OnTime</p>
       <h1 className="mt-2 mb-3 text-2xl font-bold">내 그룹</h1>
+      <CreatedNotice />
       <GroupList />
       <div className="mt-auto flex justify-center pt-10">
         <button
@@ -140,6 +162,12 @@ export default function HomePage() {
         >
           {logout.isPending ? '로그아웃하고 있어요' : '로그아웃'}
         </button>
+      </div>
+      {/* 목록이 길어도 엄지가 닿는 화면 아래에 남깁니다. */}
+      <div className="sticky bottom-0 -mb-6 bg-paper pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <Link to="/groups/new" className={`w-full ${primaryAction}`}>
+          약속 만들기
+        </Link>
       </div>
     </section>
   )

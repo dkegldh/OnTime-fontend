@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
 import { RouteError } from './components/RouteError'
+import CreateGroupPage from './pages/CreateGroupPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NicknameSetupPage from './pages/NicknameSetupPage'
@@ -31,6 +32,7 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
               element: <RequireAuth />,
               children: [
                 { index: true, element: <HomePage /> },
+                { path: 'groups/new', element: <CreateGroupPage /> },
                 { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
                 ...protectedRoutes,
               ],

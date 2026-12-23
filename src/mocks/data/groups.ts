@@ -66,7 +66,7 @@ const olderGroups: GroupSeed[] = Array.from({ length: 20 }, (_, index) => {
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 /** 시작 전 회차 중 가장 이른 것. 정기 모임은 시작일과 같은 요일마다 이어진다고 봅니다. 없으면 null 입니다. */
-function nextMeetingOf(group: GroupSeed, now: number): NextMeeting {
+export function nextMeetingOf(group: GroupSeed, now: number): NextMeeting {
   const first = Date.parse(`${group.startDate}T${group.meetingTime}:00+09:00`)
   const passedWeeks = first > now ? 0 : Math.floor((now - first) / WEEK_MS) + 1
   if (passedWeeks > 0 && group.type === 'ONE_TIME') {
