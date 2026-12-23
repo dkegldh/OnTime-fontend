@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/meetings/{meetingId}/event-tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 실시간 상태 연결 토큰 발급
+         * @description 회차 실시간 상태(SSE) 연결에 쓸 1회용 토큰을 발급합니다. 회차 하나와 요청자에 묶이고, 15초 안에 한 번만 쓸 수 있습니다. 연결이 끊기면 새 토큰을 받아 다시 연결합니다.
+         */
+        post: operations["issueTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meetings/{meetingId}/depart": {
         parameters: {
             query?: never;
@@ -73,7 +93,7 @@ export interface paths {
         };
         /**
          * 내가 속한 그룹 목록
-         * @description id 내림차순 커서 페이지네이션
+         * @description id 내림차순 커서 페이지네이션. 항목마다 다음 회차(시작 전 회차 중 약속 시각이 가장 이른 회차)의 id 와 약속 일시를 담고, 시작 전 회차가 없으면 null 입니다.
          */
         get: operations["list"];
         put?: never;
@@ -314,6 +334,26 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 장소 검색
+         * @description OpenStreetMap 검색(Nominatim)으로 국내 장소를 찾는다. 결과가 없으면 빈 items. 응답의 attribution 을 검색 결과 근처에 그대로 표시해야 한다. 글자를 칠 때마다 부르지 말고 검색 버튼·엔터에서만 부른다(Nominatim 정책상 자동완성 금지). 외부 검색 실패·시간 초과, 요청이 몰려 2초 넘게 기다려야 할 때는 503 PLACE_SEARCH_UNAVAILABLE.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/meetings/{meetingId}": {
         parameters: {
             query?: never;
@@ -326,6 +366,26 @@ export interface paths {
          * @description 회차에 복사된 장소/규칙과 멤버별 참석 상태
          */
         get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/meetings/{meetingId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 실시간 상태 (SSE)
+         * @description Authorization 헤더 없이 연결 토큰으로 연결합니다(브라우저 EventSource 는 헤더를 붙일 수 없음). 이벤트: snapshot(연결 직후 회차 상세), attendance(바뀐 참석 행), meeting(회차 상태, CLOSED 뒤 서버가 닫음), resync(다시 연결해야 함). 15초마다 하트비트 주석 줄을 보냅니다.
+         */
+        get: operations["stream"];
         put?: never;
         post?: never;
         delete?: never;
@@ -518,6 +578,11 @@ export interface components {
             /** Format: date-time */
             decidedAt: string | null;
         };
+        MeetingEventTicketResponse: {
+            ticket: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         AttendanceResponse: {
             /** Format: int64 */
             userId: number;
@@ -669,6 +734,41 @@ export interface components {
             fineAmount?: number;
             penaltyText?: string;
         };
+        PlaceResponse: {
+            /** @example 강남역 */
+            name: string;
+            /** @example 서울특별시 강남구 강남대로 */
+            address: string | null;
+            /**
+             * Format: double
+             * @example 37.4979
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @example 127.0276
+             */
+            longitude: number;
+        };
+        PlaceSearchResponse: {
+            items: components["schemas"]["PlaceResponse"][];
+            /** @example © OpenStreetMap contributors */
+            attribution: string;
+        };
+        MeetingAttendanceResponse: {
+            /** Format: int64 */
+            userId: number;
+            nickname: string;
+            profileImageUrl: string | null;
+            /** @enum {string} */
+            status: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED";
+            /** Format: date-time */
+            departedAt: string | null;
+            /** Format: date-time */
+            arrivedAt: string | null;
+            /** Format: int64 */
+            version: number;
+        };
         MeetingDetailResponse: {
             /** Format: int64 */
             id: number;
@@ -697,7 +797,7 @@ export interface components {
             penaltyText: string | null;
             /** @enum {string|null} */
             myStatus: "READY" | "MOVING" | "ARRIVED" | "LATE" | "LATE_ARRIVED" | "ABSENT" | "EXCUSED" | null;
-            attendances: components["schemas"]["AttendanceResponse"][];
+            attendances: components["schemas"]["MeetingAttendanceResponse"][];
         };
         CursorResponseMeetingGroupSummary: {
             items: components["schemas"]["MeetingGroupSummary"][];
@@ -718,6 +818,16 @@ export interface components {
             meetingTime: string;
             /** @enum {string} */
             myRole: "OWNER" | "MEMBER";
+            /**
+             * Format: int64
+             * @description 다음 회차 id. 시작 전 회차가 없으면 null
+             */
+            nextMeetingId: number | null;
+            /**
+             * Format: date-time
+             * @description 다음 회차의 약속 일시(UTC). 시작 전 회차(약속 시각이 서버 시각보다 뒤) 중 가장 이른 회차이며, 약속 시각 정각부터는 다음 회차가 아닙니다. 시작 전 회차가 없으면 null
+             */
+            nextMeetingAt: string | null;
         };
         CursorResponseGroupMemberSummary: {
             items: components["schemas"]["GroupMemberSummary"][];
@@ -800,6 +910,7 @@ export interface components {
          *     - `UNAUTHORIZED` (401): 로그인이 필요해요.
          *     - `INVALID_LOGIN_CODE` (401): 로그인 정보가 만료됐어요. 다시 로그인해 주세요.
          *     - `INVALID_REFRESH_TOKEN` (401): 로그인이 만료됐어요. 다시 로그인해 주세요.
+         *     - `MEETING_EVENT_TICKET_INVALID` (401): 실시간 연결 정보가 만료됐어요. 다시 연결해 주세요.
          *     - `NOT_FOUND` (404): 요청한 주소를 찾을 수 없어요.
          *     - `METHOD_NOT_ALLOWED` (405): 지원하지 않는 요청 방식이에요.
          *     - `UNSUPPORTED_MEDIA_TYPE` (415): 지원하지 않는 요청 형식이에요.
@@ -829,11 +940,12 @@ export interface components {
          *     - `IDEMPOTENCY_KEY_REUSED` (422): 같은 Idempotency-Key 로 다른 요청을 보냈어요. 새 키로 보내 주세요.
          *     - `IDEMPOTENCY_BODY_TOO_LARGE` (413): Idempotency-Key 를 붙인 요청의 본문은 64KB 를 넘을 수 없어요.
          *     - `IDEMPOTENCY_UNAVAILABLE` (503): 지금은 요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.
+         *     - `PLACE_SEARCH_UNAVAILABLE` (503): 지금은 장소를 검색할 수 없어요. 잠시 후 다시 시도해 주세요.
          *     - `INVITE_CODE_EXPIRED` (400): 만료된 초대 코드예요. 새 코드를 받아 주세요.
          *     - `OWNER_CANNOT_LEAVE` (409): 방장은 그룹을 나갈 수 없어요. 그룹을 삭제해 주세요.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "INVALID_LOGIN_CODE" | "INVALID_REFRESH_TOKEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_SERVER_ERROR" | "NOT_GROUP_MEMBER" | "OWNER_ONLY" | "INVALID_INVITE_CODE" | "ARRIVE_TOO_FAR" | "INVALID_STATE" | "MEETING_NOT_OPEN" | "EXCUSE_DEADLINE_PASSED" | "EXCUSE_REQUEST_NOT_FOUND" | "FINE_LEDGER_NOT_FOUND" | "ALREADY_WAIVED" | "WAIVE_EXCEEDS_BALANCE" | "PAYMENT_EXCEEDS_BALANCE" | "EXCUSE_ALREADY_REQUESTED" | "ALREADY_MEMBER" | "GROUP_HAS_ONGOING_MEETING" | "GROUP_NOT_FOUND" | "MEETING_NOT_FOUND" | "MEETING_TIME_IN_PAST" | "NO_MEETING_IN_PERIOD" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_BODY_TOO_LARGE" | "IDEMPOTENCY_UNAVAILABLE" | "INVITE_CODE_EXPIRED" | "OWNER_CANNOT_LEAVE";
+        ErrorCode: "VALIDATION_FAILED" | "UNAUTHORIZED" | "INVALID_LOGIN_CODE" | "INVALID_REFRESH_TOKEN" | "MEETING_EVENT_TICKET_INVALID" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "UNSUPPORTED_MEDIA_TYPE" | "INTERNAL_SERVER_ERROR" | "NOT_GROUP_MEMBER" | "OWNER_ONLY" | "INVALID_INVITE_CODE" | "ARRIVE_TOO_FAR" | "INVALID_STATE" | "MEETING_NOT_OPEN" | "EXCUSE_DEADLINE_PASSED" | "EXCUSE_REQUEST_NOT_FOUND" | "FINE_LEDGER_NOT_FOUND" | "ALREADY_WAIVED" | "WAIVE_EXCEEDS_BALANCE" | "PAYMENT_EXCEEDS_BALANCE" | "EXCUSE_ALREADY_REQUESTED" | "ALREADY_MEMBER" | "GROUP_HAS_ONGOING_MEETING" | "GROUP_NOT_FOUND" | "MEETING_NOT_FOUND" | "MEETING_TIME_IN_PAST" | "NO_MEETING_IN_PERIOD" | "CONCURRENT_UPDATE" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_BODY_TOO_LARGE" | "IDEMPOTENCY_UNAVAILABLE" | "PLACE_SEARCH_UNAVAILABLE" | "INVITE_CODE_EXPIRED" | "OWNER_CANNOT_LEAVE";
         /** @description 모든 에러 응답의 형식 */
         ErrorResponse: {
             code: components["schemas"]["ErrorCode"];
@@ -871,6 +983,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExcuseRequestResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    issueTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meetingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeetingEventTicketResponse"];
                 };
             };
             /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
@@ -1470,6 +1613,40 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query: {
+                /** @description 검색어. 앞뒤 공백을 지운 뒤 1~100자 */
+                query: string;
+                /** @description 결과 개수 1~10 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlaceSearchResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_1: {
         parameters: {
             query?: never;
@@ -1488,6 +1665,39 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeetingDetailResponse"];
+                };
+            };
+            /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stream: {
+        parameters: {
+            query?: {
+                ticket?: string;
+            };
+            header?: never;
+            path: {
+                meetingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SSE 스트림 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description 에러. 인증 실패(401 UNAUTHORIZED), 없는 경로(404 NOT_FOUND), 지원하지 않는 메서드(405)·Content-Type(415), 서버 오류(500 INTERNAL_SERVER_ERROR)도 이 형식이에요. 예외: Accept 에 JSON 이 없는 요청의 406 은 본문이 없어요. */
