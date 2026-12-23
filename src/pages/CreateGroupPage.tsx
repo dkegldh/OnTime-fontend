@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { primaryAction } from '../components/actionStyles'
 import { textField } from '../components/fieldStyles'
@@ -14,7 +14,8 @@ import {
   validateGroupForm,
   type GroupFormValues,
 } from '../lib/groupForm'
-import { formatTimeAfter, seoulTodayString } from '../lib/localDateTime'
+import { isPlainEnter } from '../lib/keyboard'
+import { formatLocalDate, formatLocalTime, formatTimeAfter, isLocalDate, seoulTodayString } from '../lib/localDateTime'
 import { formatWon } from '../lib/money'
 
 const fieldTitle = 'text-base font-bold'
@@ -66,18 +67,28 @@ export default function CreateGroupPage() {
     })
   }
 
+  // 날짜는 만든 뒤 바꿀 수 없으므로, 입력칸의 엔터로는 제출하지 않고 키보드만 닫습니다.
+  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.defaultPrevented || !isPlainEnter(event) || !(event.target instanceof HTMLInputElement)) return
+    event.preventDefault()
+    event.target.blur()
+  }
+
   return (
     <section className="flex flex-1 flex-col">
       <PageTitle title="약속 만들기" />
       <Link
         to="/"
-        className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+        className="-mt-2 -ml-1 inline-flex min-h-11 items-center gap-0.5 self-start text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
       >
+        <svg viewBox="0 0 20 20" className="size-5" fill="none" aria-hidden="true">
+          <path d="m12.5 4.5-5.5 5.5 5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
         내 그룹으로
       </Link>
       <h1 className="mt-1 text-2xl font-bold">약속 만들기</h1>
 
-      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-7 flex flex-1 flex-col gap-9">
+      <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} noValidate className="mt-7 flex flex-1 flex-col gap-9">
         <NameField value={values.name} error={errors.name} onChange={(name) => update({ name })} />
         <ScheduleFields values={values} errors={errors} serverError={timeInPast} onChange={update} />
         <PlacePicker value={values.place} onChange={(place) => update({ place })} error={errors.place} />
@@ -90,7 +101,8 @@ export default function CreateGroupPage() {
               {serverError.message}
             </p>
           )}
-          <button type="submit" disabled={createGroup.isPending} className={primaryAction}>
+          {/* disabled 로 두면 실패했을 때 포커스를 잃습니다. 두 번 제출은 handleSubmit 이 막습니다. */}
+          <button type="submit" aria-disabled={createGroup.isPending || undefined} className={primaryAction}>
             {createGroup.isPending ? '만들고 있어요' : '약속 만들기'}
           </button>
         </div>
@@ -118,15 +130,25 @@ function ErrorText({ id, children }: { id: string; children: ReactNode }) {
 function NameField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
   const id = useId()
   const errorId = useId()
+  const length = value.trim().length
   return (
     <div className="flex flex-col gap-3">
-      <label htmlFor={id} className={fieldTitle}>
-        약속 이름
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className={fieldTitle}>
+          약속 이름
+        </label>
+        <span
+          className={`font-sign text-sm font-semibold tabular-nums ${length > GROUP_LIMITS.nameLength ? 'text-ink' : 'text-ink-soft'}`}
+          aria-hidden="true"
+        >
+          {length}/{GROUP_LIMITS.nameLength}
+        </span>
+      </div>
       <input
         id={id}
         type="text"
         autoComplete="off"
+        enterKeyHint="done"
         placeholder="예: 금요일 저녁 모임"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -143,42 +165,58 @@ function ScheduleFields({ values, errors, serverError, onChange }: SectionProps 
   const dateId = useId()
   const timeId = useId()
   const hintId = useId()
-  const errorId = useId()
-  const messages = serverError ? [serverError] : [errors.startDate, errors.meetingTime].filter(Boolean)
-  const describedBy = messages.length > 0 ? `${errorId} ${hintId}` : hintId
+  const dateErrorId = useId()
+  const timeErrorId = useId()
+  const serverErrorId = useId()
+  const describe = (error: string | undefined, id: string) =>
+    [serverError ? serverErrorId : error ? id : null, hintId].filter(Boolean).join(' ')
+  const complete = isLocalDate(values.startDate) && values.meetingTime !== ''
 
   return (
     <fieldset className="min-w-0">
       <legend className={fieldTitle}>날짜와 시각</legend>
-      <div className="mt-3 flex flex-col gap-2">
+      <div className="mt-2 flex flex-col gap-2">
+        {/* iOS 의 빈 날짜·시각 칸은 아무 글자도 없어서 라벨을 눈에 보이게 둡니다. */}
         <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
-          <label htmlFor={dateId} className="sr-only">
-            약속 날짜
-          </label>
-          <input
-            id={dateId}
-            type="date"
-            min={seoulTodayString()}
-            value={values.startDate}
-            onChange={(event) => onChange({ startDate: event.target.value })}
-            aria-invalid={errors.startDate || serverError ? true : undefined}
-            aria-describedby={describedBy}
-            className={`${textField} px-3!`}
-          />
-          <label htmlFor={timeId} className="sr-only">
-            약속 시각
-          </label>
-          <input
-            id={timeId}
-            type="time"
-            value={values.meetingTime}
-            onChange={(event) => onChange({ meetingTime: event.target.value })}
-            aria-invalid={errors.meetingTime || serverError ? true : undefined}
-            aria-describedby={describedBy}
-            className={`${textField} px-3!`}
-          />
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor={dateId} className="text-sm font-medium">
+              <span className="sr-only">약속 </span>날짜
+            </label>
+            <input
+              id={dateId}
+              type="date"
+              min={seoulTodayString()}
+              value={values.startDate}
+              onChange={(event) => onChange({ startDate: event.target.value })}
+              aria-invalid={errors.startDate || serverError ? true : undefined}
+              aria-describedby={describe(errors.startDate, dateErrorId)}
+              className={`${textField} px-3!`}
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor={timeId} className="text-sm font-medium">
+              <span className="sr-only">약속 </span>시각
+            </label>
+            <input
+              id={timeId}
+              type="time"
+              value={values.meetingTime}
+              onChange={(event) => onChange({ meetingTime: event.target.value })}
+              aria-invalid={errors.meetingTime || serverError ? true : undefined}
+              aria-describedby={describe(errors.meetingTime, timeErrorId)}
+              className={`${textField} px-3!`}
+            />
+          </div>
         </div>
-        {messages.length > 0 && <ErrorText id={errorId}>{messages.join(' ')}</ErrorText>}
+        {serverError && <ErrorText id={serverErrorId}>{serverError}</ErrorText>}
+        {!serverError && errors.startDate && <ErrorText id={dateErrorId}>{errors.startDate}</ErrorText>}
+        {!serverError && errors.meetingTime && <ErrorText id={timeErrorId}>{errors.meetingTime}</ErrorText>}
+        {complete && (
+          <p className="text-[15px]">
+            <span className="font-semibold">{formatLocalDate(values.startDate)}</span>{' '}
+            <TimeText value={formatLocalTime(values.meetingTime)} />에 만나요.
+          </p>
+        )}
         <p id={hintId} className={fieldHint}>
           만든 뒤에는 날짜와 시각을 바꿀 수 없어요.
         </p>
@@ -194,7 +232,7 @@ function RuleFields({ values, errors, onChange }: SectionProps) {
       <div className="mt-3 divide-y divide-rule border-y border-rule">
         <NumberRow
           label="유예시간"
-          hint="이만큼 늦어도 지각이 아니에요"
+          hint="이 시간 전에 도착하면 지각이 아니에요"
           unit="분"
           value={values.graceMinutes}
           error={errors.graceMinutes}
@@ -202,7 +240,7 @@ function RuleFields({ values, errors, onChange }: SectionProps) {
         />
         <NumberRow
           label="결석 판정"
-          hint="이만큼 늦으면 결석이에요"
+          hint="이 시간이 되면 결석이에요"
           unit="분"
           value={values.absentAfterMinutes}
           error={errors.absentAfterMinutes}
@@ -340,6 +378,7 @@ function FineFields({ values, errors, onChange }: SectionProps) {
               id={penaltyId}
               type="text"
               autoComplete="off"
+              enterKeyHint="done"
               placeholder="예: 커피 사기"
               value={values.penaltyText}
               onChange={(event) => onChange({ penaltyText: event.target.value })}

@@ -93,7 +93,7 @@ function GroupList() {
     return (
       <div className="flex flex-col gap-2 py-10 text-center">
         <p className="text-lg font-bold">아직 속한 그룹이 없어요</p>
-        <p className="text-pretty text-ink-soft">그룹을 만들거나 방장에게 받은 초대 코드로 참여하면 여기에 약속이 보여요.</p>
+        <p className="text-pretty text-ink-soft">약속을 만들거나 방장에게 받은 초대 코드로 참여하면 여기에 약속이 보여요.</p>
       </div>
     )
   }

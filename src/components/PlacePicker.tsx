@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject 
 import type { components } from '../api/generated/schema'
 import type { Place } from '../api/places'
 import { usePlaceSearch } from '../hooks/usePlaceSearch'
+import { isPlainEnter } from '../lib/keyboard'
 import { isPlaceNameValid, PLACE_NAME_MAX_LENGTH, placeNameLength } from '../lib/placeName'
 import { secondaryAction } from './actionStyles'
 import { textField } from './fieldStyles'
@@ -31,11 +32,6 @@ type Coordinates = Pick<SelectedPlace, 'latitude' | 'longitude'>
 
 function isSamePosition(a: Coordinates | null, b: Coordinates | null): boolean {
   return a !== null && b !== null && a.latitude === b.latitude && a.longitude === b.longitude
-}
-
-/** 한글 조합을 끝내는 엔터는 빼고, 실제로 누른 엔터인지 */
-function isPlainEnter(event: KeyboardEvent): boolean {
-  return event.key === 'Enter' && !event.nativeEvent.isComposing
 }
 
 /**

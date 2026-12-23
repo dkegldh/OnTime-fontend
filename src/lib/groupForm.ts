@@ -82,7 +82,9 @@ export function validateGroupForm(values: GroupFormValues): GroupFormErrors {
   }
 
   if (values.fineType === 'MONEY') {
-    if (readInRange(values.fineAmount, GROUP_LIMITS.fineAmount) === null) {
+    if (values.fineAmount === '') {
+      add('fineAmount', '벌금을 입력해 주세요.')
+    } else if (readInRange(values.fineAmount, GROUP_LIMITS.fineAmount) === null) {
       add('fineAmount', '1원~1,000,000원으로 입력해 주세요.')
     }
   } else {

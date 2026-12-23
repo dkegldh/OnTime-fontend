@@ -119,6 +119,9 @@ describe('약속 만들기', () => {
     fireEvent.change(screen.getByLabelText('약속 시각'), { target: { value: '23:30' } })
     expect(screen.getByText(/부터 결석이에요/)).toHaveTextContent('23:35부터 지각, 다음 날 00:30부터 결석이에요.')
 
+    fireEvent.change(screen.getByLabelText('약속 날짜'), { target: { value: '2026-12-24' } })
+    expect(screen.getByText(/에 만나요/)).toHaveTextContent('12월 24일 (목) 23:30에 만나요.')
+
     await userEvent.type(field('지각 벌금'), '3,000')
     expect(field('지각 벌금')).toHaveAccessibleDescription('지각하면 3,000원, 결석하면 두 배인 6,000원이에요.')
   })
@@ -136,7 +139,7 @@ describe('입력 확인', () => {
     expect(field('약속 이름')).toHaveAccessibleDescription('약속 이름을 입력해 주세요.')
     expect(screen.getByLabelText('약속 날짜')).toHaveAccessibleDescription(expect.stringContaining('날짜를 골라 주세요.'))
     expect(field('장소 검색')).toHaveAccessibleDescription(expect.stringContaining('장소를 검색해서 골라 주세요.'))
-    expect(field('지각 벌금')).toHaveAccessibleDescription(expect.stringContaining('1원~1,000,000원으로'))
+    expect(field('지각 벌금')).toHaveAccessibleDescription(expect.stringContaining('벌금을 입력해 주세요.'))
     expect(requests).toEqual([])
 
     // 고치면 그 항목의 안내만 사라집니다.
@@ -158,7 +161,28 @@ describe('입력 확인', () => {
     expect(field('결석 판정')).toHaveFocus()
     expect(field('결석 판정')).toHaveAccessibleDescription(expect.stringContaining('유예시간보다 길게'))
     expect(field('도착 인정 거리')).toHaveAttribute('aria-invalid', 'true')
-    expect(field('지각 벌금')).toHaveAttribute('aria-invalid', 'true')
+    expect(field('지각 벌금')).toHaveAccessibleDescription(expect.stringContaining('1원~1,000,000원으로'))
+    expect(requests).toEqual([])
+  })
+
+  it('시각만 비었으면 날짜에는 시각 안내를 붙이지 않는다', async () => {
+    await openPage()
+    fireEvent.change(screen.getByLabelText('약속 날짜'), { target: { value: '2026-12-24' } })
+    await submit()
+
+    expect(screen.getByLabelText('약속 날짜')).toHaveAccessibleDescription('만든 뒤에는 날짜와 시각을 바꿀 수 없어요.')
+    expect(screen.getByLabelText('약속 시각')).toHaveAccessibleDescription(expect.stringContaining('시각을 골라 주세요.'))
+  })
+
+  it('입력칸에서 엔터를 눌러도 제출하지 않는다', async () => {
+    const requests = captureCreates()
+    await openPage()
+    await fillRequired()
+    await userEvent.type(field('지각 벌금'), '{Enter}')
+    await userEvent.type(field('약속 이름'), '{Enter}')
+
+    expect(field('약속 이름')).not.toHaveFocus()
+    expect(screen.getByRole('button', { name: '약속 만들기' })).toBeInTheDocument()
     expect(requests).toEqual([])
   })
 })
@@ -193,6 +217,8 @@ describe('서버 에러', () => {
     expect(await screen.findByText(message)).toHaveAttribute('role', 'alert')
     expect(router.state.location.pathname).toBe('/groups/new')
     expect(field('지각 벌금')).toHaveValue('3000')
+    // 바로 다시 시도할 수 있게 포커스를 잃지 않습니다.
+    expect(screen.getByRole('button', { name: '약속 만들기' })).toHaveFocus()
   })
 
   it('응답을 못 받아 다시 보내면 같은 키라서 하나만 만들어진다', async () => {
