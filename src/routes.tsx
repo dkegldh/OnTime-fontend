@@ -5,6 +5,7 @@ import { RouteError } from './components/RouteError'
 import CreateGroupPage from './pages/CreateGroupPage'
 import GroupDetailPage from './pages/GroupDetailPage'
 import HomePage from './pages/HomePage'
+import JoinGroupPage from './pages/JoinGroupPage'
 import LoginPage from './pages/LoginPage'
 import NicknameSetupPage from './pages/NicknameSetupPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -36,6 +37,7 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
                 ...protectedRoutes,
                 { index: true, element: <HomePage /> },
                 { path: 'groups/new', element: <CreateGroupPage /> },
+                { path: 'groups/join', element: <JoinGroupPage /> },
                 { path: 'groups/:groupId', element: <GroupDetailPage /> },
                 { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
               ],

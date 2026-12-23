@@ -9,6 +9,7 @@ type MeetingGroupPage = components['schemas']['CursorResponseMeetingGroupSummary
 type CreateMeetingGroupRequest = components['schemas']['CreateMeetingGroupRequest']
 type MeetingGroupResponse = components['schemas']['MeetingGroupResponse']
 type GroupMemberPage = components['schemas']['CursorResponseGroupMemberSummary']
+type JoinGroupRequest = components['schemas']['JoinGroupRequest']
 type InviteCodeResponse = components['schemas']['InviteCodeResponse']
 
 const DEFAULT_SIZE = 20
@@ -121,6 +122,35 @@ export const groupHandlers = [
       db.createdGroups.set(id, group)
       if (key !== null) db.createdByKey.set(key, { body: rawBody, group })
       return createdResponse(group, false)
+    },
+  ),
+
+  http.post<never, JoinGroupRequest, MeetingGroupResponse | ErrorResponse>(
+    '/api/v1/meeting-groups/members',
+    async ({ request }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+
+      const { inviteCode } = await request.json()
+      if (!hasLength(inviteCode, 20)) return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.')
+      const code = inviteCode.trim().toUpperCase()
+      const invite = db.friendInvites.get(code)
+      const mine = [...db.inviteCodes.values()].find((issued) => issued.code === code)
+      const expiresAt = invite?.expiresAt ?? mine?.expiresAt
+      if (expiresAt === undefined) return errorResponse(404, 'INVALID_INVITE_CODE', '초대 코드를 찾을 수 없어요.')
+      // 만료 시각 정각부터 쓸 수 없습니다.
+      if (Date.now() >= Date.parse(expiresAt)) {
+        return errorResponse(400, 'INVITE_CODE_EXPIRED', '만료된 초대 코드예요. 새 코드를 받아 주세요.')
+      }
+      // 내가 방장인 그룹의 코드면 이미 멤버입니다.
+      if (!invite || invite.joined) return errorResponse(409, 'ALREADY_MEMBER', '이미 참여한 그룹이에요.')
+
+      invite.joined = true
+      const id = Math.max(0, ...db.groups.map((group) => group.id)) + 1
+      const seed = { ...invite.group, id, myRole: 'MEMBER' as const }
+      const group = { ...seed, ...nextMeetingOf(seed, Date.now()) }
+      db.groups = [group, ...db.groups]
+      return createdResponse(createMockGroupDetail(group), false)
     },
   ),
 
