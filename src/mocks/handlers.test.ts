@@ -1,11 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { exchangeLoginCode, logout, restoreSession } from '../api/auth'
 import { apiRequest } from '../api/client'
+import { searchPlaces } from '../api/places'
 import { ApiError } from '../api/errors'
 import type { components } from '../api/generated/schema'
 import { clearAccessToken, getAccessToken } from '../api/tokenStore'
 import { resetMockDb } from './db'
 import { MOCK_INVALID_LOGIN_CODE } from './handlers/auth'
+import { MOCK_UNAVAILABLE_PLACE_QUERY } from './handlers/places'
 import { server } from './server'
 
 type UserResponse = components['schemas']['UserResponse']
@@ -117,5 +119,32 @@ describe('목업 그룹 목록', () => {
   it('size 가 1~50 밖이면 VALIDATION_FAILED 다', async () => {
     expect(await captureError(listGroups({ size: 0 }))).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
     expect(await captureError(listGroups({ size: 51 }))).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+  })
+})
+
+describe('목업 장소 검색', () => {
+  it('이름이나 주소로 찾고 출처 문구를 함께 준다', async () => {
+    const byName = await searchPlaces({ query: '  코엑스 ' })
+    const byAddress = await searchPlaces({ query: '판교역로 166' })
+
+    expect(byName.items).toEqual([expect.objectContaining({ name: '코엑스' })])
+    expect(byAddress.items).toEqual([expect.objectContaining({ name: '카카오 판교 아지트' })])
+    expect(byName.attribution).toBe('© OpenStreetMap contributors')
+  })
+
+  it('가게 지점명은 실제처럼 결과가 없다(에러가 아님)', async () => {
+    await expect(searchPlaces({ query: '스타벅스 강남점' })).resolves.toMatchObject({ items: [] })
+  })
+
+  it('size 만큼만 주고, 검색어나 size 가 범위 밖이면 VALIDATION_FAILED 다', async () => {
+    expect((await searchPlaces({ query: '강남역', size: 2 })).items).toHaveLength(2)
+    for (const params of [{ query: '   ' }, { query: '가'.repeat(101) }, { query: '강남역', size: 11 }]) {
+      expect(await captureError(searchPlaces(params))).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' })
+    }
+  })
+
+  it('외부 검색 실패는 503 PLACE_SEARCH_UNAVAILABLE 다', async () => {
+    const error = await captureError(searchPlaces({ query: MOCK_UNAVAILABLE_PLACE_QUERY }))
+    expect(error).toMatchObject({ status: 503, code: 'PLACE_SEARCH_UNAVAILABLE' })
   })
 })
