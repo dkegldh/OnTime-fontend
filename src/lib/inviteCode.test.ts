@@ -7,9 +7,11 @@ describe('초대 코드', () => {
     expect(normalizeInviteCode('   ')).toBe('')
   })
 
-  it('비었거나 백엔드가 받는 길이를 넘으면 안내한다', () => {
+  it('비었거나, 너무 길거나, 영문·숫자가 아닌 글자가 섞이면 안내한다', () => {
     expect(findInviteCodeProblem('')).toBe('초대 코드를 입력해 주세요.')
-    expect(findInviteCodeProblem('A'.repeat(21))).toBe('메시지에서 초대 코드만 골라 입력해 주세요.')
+    for (const code of ['A'.repeat(21), '초대코드K7MQ2XPA', 'K7MQ-2XPA', 'K7MQ2XPA.']) {
+      expect(findInviteCodeProblem(code)).toBe('초대 코드는 영문과 숫자로만 되어 있어요. 코드만 골라 입력해 주세요.')
+    }
     expect(findInviteCodeProblem('A'.repeat(20))).toBeNull()
   })
 })

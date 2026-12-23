@@ -41,7 +41,7 @@ describe('초대 코드로 그룹 참여', () => {
     const { router } = renderRoutes('/')
     await userEvent.click(await screen.findByRole('link', { name: '초대 코드로 참여' }))
     expect(screen.getByRole('heading', { level: 1, name: '초대 코드로 참여' })).toBeInTheDocument()
-    expect(screen.getByText(/참여하면 이 그룹의 지각 규칙이 적용돼요/)).toBeInTheDocument()
+    expect(screen.getByText(/참여하면 그룹의 지각 규칙이 바로 적용돼요/)).toBeInTheDocument()
 
     await userEvent.type(screen.getByRole('textbox', { name: '초대 코드' }), MOCK_INVITE_CODE)
     await submit()
@@ -74,7 +74,7 @@ describe('초대 코드로 그룹 참여', () => {
 
   it.each([
     ['   ', '초대 코드를 입력해 주세요.'],
-    ['우리 모임 초대 코드는 K7MQ2XPA 이고 일주일 안에 써 줘', '메시지에서 초대 코드만 골라 입력해 주세요.'],
+    ['초대 코드 K7MQ2XPA', '초대 코드는 영문과 숫자로만 되어 있어요. 코드만 골라 입력해 주세요.'],
   ])('보내기 전에 알 수 있는 문제는 요청 없이 안내한다 (%s)', async (text, message) => {
     const bodies = recordRequests()
     const { input } = await openPage()
@@ -86,6 +86,12 @@ describe('초대 코드로 그룹 참여', () => {
     expect(input).toBeInvalid()
     expect(input).toHaveAccessibleDescription(expect.stringContaining(message))
     expect(bodies).toEqual([])
+
+    // 같은 문제로 다시 눌러도 스크린 리더가 새로 읽도록 안내를 새로 그립니다.
+    const firstAlert = screen.getByRole('alert')
+    await submit()
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByRole('alert')).not.toBe(firstAlert)
   })
 
   it.each([
@@ -146,6 +152,7 @@ describe('초대 코드로 그룹 참여', () => {
     await submit()
     const pending = screen.getByRole('button', { name: '참여하고 있어요' })
     expect(pending).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('참여하고 있어요.')
     await userEvent.click(pending)
 
     await screen.findByText(/에 참여했어요/)

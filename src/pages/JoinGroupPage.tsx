@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { primaryAction } from '../components/actionStyles'
+import { primaryAction, secondaryAction } from '../components/actionStyles'
 import { BackLink } from '../components/BackLink'
 import { textField } from '../components/fieldStyles'
 import { PageTitle } from '../components/PageTitle'
@@ -15,6 +15,8 @@ const CODE_ERRORS: ReadonlySet<string> = new Set(['INVALID_INVITE_CODE', 'INVITE
 export default function JoinGroupPage() {
   const [input, setInput] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  // 같은 문제로 다시 눌러도 안내를 새로 읽게 하는 번호
+  const [attempt, setAttempt] = useState(0)
   const joinGroup = useJoinGroup()
   const navigate = useNavigate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -24,6 +26,7 @@ export default function JoinGroupPage() {
 
   const serverError = joinGroup.error
   const error = problem ?? serverError?.message
+  const alreadyMember = serverError?.code === 'ALREADY_MEMBER'
   const invalid = problem !== null || (serverError !== null && CODE_ERRORS.has(serverError.code))
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -32,6 +35,7 @@ export default function JoinGroupPage() {
     const inviteCode = normalizeInviteCode(input)
     const found = findInviteCodeProblem(inviteCode)
     setProblem(found)
+    setAttempt((current) => current + 1)
     if (found) {
       joinGroup.reset()
       inputRef.current?.focus()
@@ -87,25 +91,33 @@ export default function JoinGroupPage() {
           className={`mt-3 h-16 font-sign text-[28px]! font-semibold tracking-wider uppercase ${textField}`}
         />
         {error && (
-          <p id={errorId} role="alert" className="mt-2 text-pretty text-sm font-semibold">
+          <p key={attempt} id={errorId} role="alert" className="mt-2 text-pretty text-sm font-semibold">
             {error}
           </p>
         )}
-        {serverError?.code === 'ALREADY_MEMBER' && (
-          <Link
-            to="/"
-            className="inline-flex min-h-11 items-center self-start text-sm font-semibold underline underline-offset-4"
-          >
+        {/* 같은 코드로는 더 할 일이 없으므로, 이때만 내 그룹으로 가는 쪽을 주 버튼으로 둡니다. */}
+        {alreadyMember && (
+          <Link to="/" className={`mt-4 ${primaryAction}`}>
             내 그룹에서 보기
           </Link>
         )}
 
         <p className="mt-6 text-pretty text-[15px]">
-          참여하면 이 그룹의 지각 규칙이 적용돼요. 늦으면 벌금이나 벌칙이 생길 수 있어요.
+          참여하면 그룹의 지각 규칙이 바로 적용돼요. 늦으면 벌금이나 벌칙이 생길 수 있어요.
         </p>
-        <button type="submit" aria-disabled={joinGroup.isPending || undefined} className={`mt-4 ${primaryAction}`}>
+        <p className="mt-1 text-pretty text-sm text-ink-soft">
+          자세한 규칙은 참여한 뒤에 볼 수 있어요. 궁금하면 방장에게 먼저 물어보세요.
+        </p>
+        <button
+          type="submit"
+          aria-disabled={joinGroup.isPending || undefined}
+          className={`mt-4 ${alreadyMember ? secondaryAction : primaryAction}`}
+        >
           {joinGroup.isPending ? '참여하고 있어요' : '참여하기'}
         </button>
+        <p role="status" className="sr-only">
+          {joinGroup.isPending && '참여하고 있어요.'}
+        </p>
       </form>
     </section>
   )
