@@ -102,3 +102,34 @@ export function formatTimeAfter(value: string, minutes: number): string | null {
   const time = `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`
   return total >= DAY_MINUTES ? `다음 날 ${time}` : time
 }
+
+const WEEKDAY_LABELS = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' } as const
+
+/** 정기 모임 요일: `['MON', 'WED']` → `매주 월·수`, 일주일 내내면 `매일` */
+export function formatWeekdays(days: readonly (keyof typeof WEEKDAY_LABELS)[]): string {
+  if (days.length === 7) return '매일'
+  return `매주 ${days.map((day) => WEEKDAY_LABELS[day]).join('·')}`
+}
+
+const seoulDateTime = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * 서버 시각(UTC ISO-8601)을 한국 시각으로: `2026-12-30T10:00:00Z` → `12월 30일 (수) 19:00`.
+ * 초는 버립니다. 형식이 맞지 않으면 받은 값을 그대로 돌려줍니다.
+ */
+export function formatDateTime(value: string, now: Date = new Date()): string {
+  const instant = new Date(value)
+  if (Number.isNaN(instant.getTime())) return value
+  const parts = seoulDateTime.formatToParts(instant)
+  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
+  const date = formatLocalDate(`${read('year')}-${read('month')}-${read('day')}`, now)
+  return `${date} ${read('hour')}:${read('minute')}`
+}

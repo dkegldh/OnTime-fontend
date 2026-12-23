@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import type { components } from '../../api/generated/schema'
+import { createMockGroupDetail, createMockMembers } from '../data/groupDetails'
 import { nextMeetingOf } from '../data/groups'
 import { db } from '../db'
 import { errorResponse, requireAuth, type ErrorResponse } from '../responses'
@@ -7,6 +8,8 @@ import { errorResponse, requireAuth, type ErrorResponse } from '../responses'
 type MeetingGroupPage = components['schemas']['CursorResponseMeetingGroupSummary']
 type CreateMeetingGroupRequest = components['schemas']['CreateMeetingGroupRequest']
 type MeetingGroupResponse = components['schemas']['MeetingGroupResponse']
+type GroupMemberPage = components['schemas']['CursorResponseGroupMemberSummary']
+type InviteCodeResponse = components['schemas']['InviteCodeResponse']
 
 const DEFAULT_SIZE = 20
 const MAX_SIZE = 50
@@ -38,6 +41,22 @@ function findInvalidField(body: CreateMeetingGroupRequest): string | null {
     body.fineType === 'MONEY' ? inRange(body.fineAmount, 1, 1_000_000) : hasLength(body.penaltyText, 100)
   return fineComplete ? null : 'fineRuleComplete: 벌금은 1원~1,000,000원, 벌칙은 100자 이내로 입력해 주세요.'
 }
+
+/** 헷갈리는 문자(0, O, 1, I, L)를 뺀 대문자와 숫자 */
+const INVITE_CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+const INVITE_CODE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+
+function createInviteCode(): InviteCodeResponse {
+  const code = Array.from(
+    { length: 8 },
+    () => INVITE_CODE_LETTERS[Math.floor(Math.random() * INVITE_CODE_LETTERS.length)],
+  ).join('')
+  return { code, expiresAt: new Date(Date.now() + INVITE_CODE_TTL_MS).toISOString() }
+}
+
+const findGroup = (groupId: string | readonly string[] | undefined) =>
+  db.groups.find((group) => String(group.id) === groupId)
+const groupNotFound = () => errorResponse(404, 'GROUP_NOT_FOUND', '그룹을 찾을 수 없어요.')
 
 function createdResponse(group: MeetingGroupResponse, replayed: boolean) {
   const headers = new Headers({ Location: `/api/v1/meeting-groups/${group.id}` })
@@ -99,6 +118,7 @@ export const groupHandlers = [
       const { id, name, type, placeName, startDate, meetingTime, myRole } = group
       const seed = { id, name, type, placeName, startDate, meetingTime, myRole }
       db.groups = [{ ...seed, ...nextMeetingOf(seed, Date.now()) }, ...db.groups]
+      db.createdGroups.set(id, group)
       if (key !== null) db.createdByKey.set(key, { body: rawBody, group })
       return createdResponse(group, false)
     },
@@ -125,4 +145,54 @@ export const groupHandlers = [
       hasNext,
     })
   }),
+
+  http.get<{ groupId: string }, never, MeetingGroupResponse | ErrorResponse>(
+    '/api/v1/meeting-groups/:groupId',
+    ({ request, params }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+      const group = findGroup(params.groupId)
+      if (!group) return groupNotFound()
+      return HttpResponse.json<MeetingGroupResponse>(db.createdGroups.get(group.id) ?? createMockGroupDetail(group))
+    },
+  ),
+
+  http.get<{ groupId: string }, never, GroupMemberPage | ErrorResponse>(
+    '/api/v1/meeting-groups/:groupId/members',
+    ({ request, params }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+      const group = findGroup(params.groupId)
+      if (!group) return groupNotFound()
+
+      const cursor = readInt(new URL(request.url).searchParams.get('cursor'), null)
+      const members = createMockMembers(group, db.user)
+      // 이번에 만든 그룹에는 아직 나만 있습니다.
+      const joined = db.createdGroups.has(group.id) ? members.slice(0, 1) : members
+      const remaining = joined.filter((member) => cursor === null || member.memberId > cursor)
+      const items = remaining.slice(0, DEFAULT_SIZE)
+      const hasNext = remaining.length > DEFAULT_SIZE
+      return HttpResponse.json<GroupMemberPage>({
+        items,
+        nextCursor: hasNext ? items[items.length - 1].memberId : null,
+        hasNext,
+      })
+    },
+  ),
+
+  http.post<{ groupId: string }, never, InviteCodeResponse | ErrorResponse>(
+    '/api/v1/meeting-groups/:groupId/invite-codes',
+    ({ request, params }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+      const group = findGroup(params.groupId)
+      if (!group) return groupNotFound()
+      if (group.myRole !== 'OWNER') return errorResponse(403, 'OWNER_ONLY', '방장만 할 수 있어요.')
+
+      // 다시 만들면 이전 코드는 바로 무효입니다.
+      const inviteCode = createInviteCode()
+      db.inviteCodes.set(group.id, inviteCode)
+      return HttpResponse.json<InviteCodeResponse>(inviteCode, { status: 201 })
+    },
+  ),
 ]

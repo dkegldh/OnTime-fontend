@@ -3,6 +3,7 @@ import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
 import { RouteError } from './components/RouteError'
 import CreateGroupPage from './pages/CreateGroupPage'
+import GroupDetailPage from './pages/GroupDetailPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NicknameSetupPage from './pages/NicknameSetupPage'
@@ -31,10 +32,12 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
             {
               element: <RequireAuth />,
               children: [
+                // 같은 주소면 앞의 것이 쓰이므로, 테스트가 넣은 화면을 먼저 둡니다.
+                ...protectedRoutes,
                 { index: true, element: <HomePage /> },
                 { path: 'groups/new', element: <CreateGroupPage /> },
+                { path: 'groups/:groupId', element: <GroupDetailPage /> },
                 { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
-                ...protectedRoutes,
               ],
             },
             { path: '*', element: <NotFoundPage /> },

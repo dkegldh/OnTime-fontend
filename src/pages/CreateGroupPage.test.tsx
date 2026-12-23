@@ -73,7 +73,7 @@ const savedRequest = {
 }
 
 describe('약속 만들기', () => {
-  it('홈에서 들어와 만들면 요청을 보내고, 홈 목록 맨 위에 보이며 한 번 안내한다', async () => {
+  it('홈에서 들어와 만들면 요청을 보내고, 새 그룹 상세에서 한 번 안내한다', async () => {
     const requests = captureCreates()
     const { router } = renderRoutes('/')
     await screen.findByText('금요일 저녁 모임')
@@ -85,11 +85,16 @@ describe('약속 만들기', () => {
     await submit()
 
     expect(await screen.findByText(/약속을 만들었어요/)).toHaveTextContent('‘연말 모임’ 약속을 만들었어요.')
-    await screen.findByRole('heading', { level: 2, name: '연말 모임' })
-    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('연말 모임')
+    expect(screen.getByRole('heading', { level: 1, name: '연말 모임' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '초대 코드 만들기' })).toBeInTheDocument()
     expect(requests).toEqual([{ body: savedRequest, key: expect.stringMatching(/^[A-Za-z0-9_-]{1,64}$/) }])
     // 새로고침하면 안내가 다시 나오지 않습니다.
-    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: '/', state: null }))
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: '/groups/25', state: null }))
+
+    // 홈 목록 맨 위에도 보입니다.
+    await userEvent.click(screen.getByRole('link', { name: '내 그룹으로' }))
+    await screen.findByRole('heading', { level: 2, name: '연말 모임' })
+    expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('연말 모임')
   })
 
   it('벌칙을 고르면 금액 없이 벌칙 문구만 보낸다', async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { primaryAction } from '../components/actionStyles'
+import { BackLink } from '../components/BackLink'
 import { textField } from '../components/fieldStyles'
 import { PageTitle } from '../components/PageTitle'
 import { PlacePicker } from '../components/PlacePicker'
@@ -59,7 +60,7 @@ export default function CreateGroupPage() {
     createGroup.mutate(request, {
       onSuccess: (group) => {
         const state: CreatedGroupState = { createdGroupName: group.name }
-        void navigate('/', { replace: true, state })
+        void navigate(`/groups/${group.id}`, { replace: true, state })
       },
       onError: (error) => {
         if (error.code === 'MEETING_TIME_IN_PAST') focusFirstInvalid.current = true
@@ -77,15 +78,7 @@ export default function CreateGroupPage() {
   return (
     <section className="flex flex-1 flex-col">
       <PageTitle title="약속 만들기" />
-      <Link
-        to="/"
-        className="-mt-2 -ml-1 inline-flex min-h-11 items-center gap-0.5 self-start text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-      >
-        <svg viewBox="0 0 20 20" className="size-5" fill="none" aria-hidden="true">
-          <path d="m12.5 4.5-5.5 5.5 5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        내 그룹으로
-      </Link>
+      <BackLink to="/">내 그룹으로</BackLink>
       <h1 className="mt-1 text-2xl font-bold">약속 만들기</h1>
 
       <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} noValidate className="mt-7 flex flex-1 flex-col gap-9">
