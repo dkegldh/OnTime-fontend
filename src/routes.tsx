@@ -7,6 +7,7 @@ import GroupDetailPage from './pages/GroupDetailPage'
 import HomePage from './pages/HomePage'
 import JoinGroupPage from './pages/JoinGroupPage'
 import LoginPage from './pages/LoginPage'
+import MeetingDetailPage from './pages/MeetingDetailPage'
 import NicknameSetupPage from './pages/NicknameSetupPage'
 import NotFoundPage from './pages/NotFoundPage'
 import OAuthCallbackPage from './pages/OAuthCallbackPage'
@@ -39,6 +40,7 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
                 { path: 'groups/new', element: <CreateGroupPage /> },
                 { path: 'groups/join', element: <JoinGroupPage /> },
                 { path: 'groups/:groupId', element: <GroupDetailPage /> },
+                { path: 'meetings/:meetingId', element: <MeetingDetailPage /> },
                 { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
               ],
             },

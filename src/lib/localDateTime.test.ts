@@ -4,6 +4,7 @@ import {
   formatLocalDate,
   formatLocalTime,
   formatRelativeDay,
+  formatRelativeInstant,
   formatTimeAfter,
   formatWeekdays,
   isLocalDate,
@@ -122,5 +123,14 @@ describe('formatWeekdays', () => {
   it('요일을 묶어 쓴다', () => {
     expect(formatWeekdays(['MON', 'WED'])).toBe('매주 월·수')
     expect(formatWeekdays(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])).toBe('매일')
+  })
+})
+
+describe('formatRelativeInstant', () => {
+  it('UTC 시각을 한국 날짜로 바꿔 상대 날짜를 정한다', () => {
+    const now = new Date('2026-12-17T03:00:00Z')
+    expect(formatRelativeInstant('2026-12-17T14:59:00Z', now)).toBe('오늘')
+    expect(formatRelativeInstant('2026-12-17T15:00:00Z', now)).toBe('내일')
+    expect(formatRelativeInstant('언젠가', now)).toBeNull()
   })
 })
