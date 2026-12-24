@@ -1,4 +1,11 @@
-import type { AttendanceStatus, MeetingAttendance, MeetingStatus, MeetingSummary } from '../api/meetings'
+import type {
+  AttendanceStatus,
+  MeetingAttendance,
+  MeetingDetail,
+  MeetingStatus,
+  MeetingSummary,
+  MyAttendance,
+} from '../api/meetings'
 
 /** 참석 상태 표지의 색과 모양 */
 export type AttendanceTone = 'ready' | 'moving' | 'arrived' | 'late' | 'lateMoving' | 'excused'
@@ -92,4 +99,32 @@ export function pickCurrentMeetings(meetings: readonly MeetingSummary[]): Meetin
   const next = meetings.find(({ status }) => status === 'SCHEDULED')
   const current = meetings.filter((meeting) => meeting.status === 'ONGOING' || meeting === next)
   return current.length > 0 ? current : meetings.slice(-1)
+}
+
+const OPEN_BEFORE_MS = 3 * 60 * 60 * 1000
+
+/** 출발·도착 버튼이 열리는 시각(약속 3시간 전 정각) */
+export function buttonsOpenAt(meetingAt: string): number {
+  return Date.parse(meetingAt) - OPEN_BEFORE_MS
+}
+
+export type AttendanceAction = 'depart' | 'arrive'
+
+/** 서버가 준 상태에서 누를 수 있는 버튼. 시작한 뒤 참여했으면(`myStatus` 가 null) 없습니다. */
+export function attendanceActionsFor({ status, myStatus }: MeetingDetail): AttendanceAction[] {
+  if (status === 'CLOSED') return []
+  if (myStatus === 'READY') return ['depart', 'arrive']
+  return myStatus === 'MOVING' || myStatus === 'LATE' ? ['arrive'] : []
+}
+
+/** 출발·도착 응답을 받아 둔 회차 상세에 반영합니다. 응답에 없는 `version` 은 그대로 둡니다. */
+export function applyMyAttendance(meeting: MeetingDetail, mine: MyAttendance): MeetingDetail {
+  const { status, departedAt, arrivedAt } = mine
+  return {
+    ...meeting,
+    myStatus: status,
+    attendances: meeting.attendances.map((one) =>
+      one.userId === mine.userId ? { ...one, status, departedAt, arrivedAt } : one,
+    ),
+  }
 }
