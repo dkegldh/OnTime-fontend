@@ -9,7 +9,10 @@ import { server } from '../mocks/server'
 import { readCurrentLocation, type LocationResult } from '../platform/location'
 import { renderRoutes } from '../test/renderRoutes'
 
-vi.mock('../platform/location', () => ({ readCurrentLocation: vi.fn() }))
+vi.mock('../platform/location', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../platform/location')>()),
+  readCurrentLocation: vi.fn(),
+}))
 
 const PLACE: LocationResult = { ok: true, latitude: 37.4979, longitude: 127.0276, accuracyM: 10 }
 /** 약속 장소에서 북쪽으로 약 330m */
@@ -71,6 +74,16 @@ describe('버튼 표시', () => {
 
     expect(await screen.findByRole('button', { name: '출발하기' })).toBeInTheDocument()
     expect(button('도착하기')).toBeInTheDocument()
+    expect(screen.getByText('이제 출발과 도착을 누를 수 있어요.')).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('다음 경계의 규칙 시각을 알려준다', async () => {
+    const { router } = await openAt('2026-12-18T18:59')
+    expect(screen.getByText(/지각이에요\.$/)).toHaveTextContent('19:05부터 지각이에요.')
+
+    setClock('2026-12-14T10:20')
+    await router.navigate('/meetings/2301')
+    expect(await screen.findByText(/결석이에요\.$/)).toHaveTextContent('11:00부터 결석이에요.')
   })
 
   it('오늘이 아니면 여는 날짜도 알려준다', async () => {
@@ -99,7 +112,11 @@ describe('출발과 도착', () => {
     expect(screen.getByText(/에 출발했어요/)).toHaveFocus()
     expect(myStatus()).toHaveTextContent('이동 중18:20 출발')
     expect(screen.queryByRole('button', { name: '출발하기' })).not.toBeInTheDocument()
+
+    // 출발을 급하게 두 번 누른 손이 같은 자리의 도착까지 누르지 않습니다.
+    await press('도착하기')
     expect(readCurrentLocation).not.toHaveBeenCalled()
+    await waitFor(() => expect(button('도착하기')).not.toHaveAttribute('aria-disabled'), { timeout: 2000 })
 
     setClock('2026-12-18T18:55')
     await press('도착하기')
@@ -139,13 +156,31 @@ describe('출발과 도착', () => {
     await press('도착하기')
 
     expect(button('위치 확인 중')).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText(/위치를 확인하고 있어요/)).toHaveTextContent('15초')
     await press('위치 확인 중')
-    await press('출발하기')
     finish(PLACE)
 
     await screen.findByText(/에 도착했어요/)
     expect(readCurrentLocation).toHaveBeenCalledTimes(1)
     expect(keys).toHaveLength(1)
+  })
+})
+
+describe('위치를 확인하는 중에 출발', () => {
+  it('기다리지 않고 출발하고, 뒤늦게 온 위치로 도착을 보내지 않는다', async () => {
+    let finish: (result: LocationResult) => void = () => {}
+    vi.mocked(readCurrentLocation).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const arrivals = recordKeys(arriveUrl)
+    await openAt('2026-12-18T18:20')
+    await press('도착하기')
+    await press('출발하기')
+    await screen.findByText(/에 출발했어요/)
+
+    finish(PLACE)
+    await waitFor(() => expect(button('도착하기')).not.toHaveAttribute('aria-disabled'), { timeout: 2000 })
+    expect(arrivals).toEqual([])
+    expect(myStatus()).toHaveTextContent('이동 중')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 
@@ -174,10 +209,11 @@ describe('위치 문제', () => {
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('약속 장소에서 340m 떨어져 있어요. 200m 안에서 눌러 주세요.')
-    expect(alert).not.toHaveTextContent('정확하지 않을 수 있어요')
+    expect(screen.getByText(/에 확인한 위치예요/)).toHaveTextContent('18:55에 확인한 위치예요.')
+    expect(screen.queryByText(/정확하지 않을 수 있/)).not.toBeInTheDocument()
 
     await press('도착하기')
-    expect(await screen.findByText(/정확하지 않을 수 있어요/)).toBeInTheDocument()
+    expect(await screen.findByText(/정확하지 않을 수 있/)).toBeInTheDocument()
   })
 })
 
@@ -226,6 +262,21 @@ describe('에러와 다시 시도', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('지금은 할 수 없는 동작이에요.')
     await waitFor(() => expect(myStatus()).toHaveTextContent('이동 중18:10 출발'))
     expect(screen.queryByRole('button', { name: '출발하기' })).not.toBeInTheDocument()
+  })
+
+  it('INVALID_STATE 뒤 누를 버튼이 없어지면 에러 안내로 포커스를 옮긴다', async () => {
+    await openAt('2026-12-18T18:20')
+    db.myAttendances.set(2400, {
+      ...db.user,
+      userId: db.user.id,
+      status: 'ARRIVED',
+      departedAt: null,
+      arrivedAt: '2026-12-18T09:15:00Z',
+    })
+    await press('도착하기')
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /출발하기|도착하기/ })).not.toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveFocus()
   })
 
   it.each([

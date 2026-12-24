@@ -17,6 +17,9 @@ export class LocationError extends Error {
   }
 }
 
+/** 위치를 확인하는 중에 출발을 눌러, 도착 요청을 보내지 않고 그만둠 */
+class ArriveCanceled extends Error {}
+
 /**
  * 회차의 출발·도착. 누를 때와 끝난 뒤에 상세를 다시 받아, 그사이 바뀐 장소나 상태를 맞춥니다.
  * 응답을 못 받아 같은 내용을 다시 보내면 같은 키를 써서 두 번 실행되지 않습니다.
@@ -26,8 +29,10 @@ export function useAttendanceActions(meetingId: number) {
   const queryKey = meetingQueryKey(meetingId)
   const lastAttempt = useRef<{ content: string; key: string } | null>(null)
   const [locating, setLocating] = useState(false)
-  /** 마지막으로 읽은 위치의 오차(m). 너무 멀다는 응답의 까닭을 설명할 때만 씁니다. */
-  const [accuracyM, setAccuracyM] = useState<number | null>(null)
+  /** 마지막으로 읽은 위치의 오차(m)와 읽은 시각. 너무 멀다는 응답을 설명할 때만 씁니다. */
+  const [lastLocation, setLastLocation] = useState<{ accuracyM: number; checkedAt: number } | null>(null)
+  /** 가장 최근의 위치 확인. 그만두면 null 이 되어 뒤늦게 온 위치를 보내지 않습니다. */
+  const currentRead = useRef<symbol | null>(null)
 
   const refetchDetail = () => void queryClient.invalidateQueries({ queryKey })
 
@@ -59,10 +64,15 @@ export function useAttendanceActions(meetingId: number) {
 
   const arrive = useMutation<MyAttendance, ApiError | LocationError>({
     mutationFn: async () => {
+      const read = Symbol('location')
+      currentRead.current = read
       setLocating(true)
-      const location = await readCurrentLocation().finally(() => setLocating(false))
+      const location = await readCurrentLocation()
+      if (currentRead.current !== read) throw new ArriveCanceled()
+      currentRead.current = null
+      setLocating(false)
       if (!location.ok) throw new LocationError(location.reason)
-      setAccuracyM(location.accuracyM)
+      setLastLocation({ accuracyM: location.accuracyM, checkedAt: Date.now() })
       const body = { latitude: location.latitude, longitude: location.longitude }
       return arriveMeeting(meetingId, body, keyFor(JSON.stringify(body)))
     },
@@ -71,5 +81,12 @@ export function useAttendanceActions(meetingId: number) {
     onError: handleError,
   })
 
-  return { depart, arrive, locating, accuracyM }
+  /** 위치를 확인하는 중이면 그만둡니다. 이미 보낸 도착 요청은 그만둘 수 없습니다. */
+  function cancelLocating() {
+    currentRead.current = null
+    setLocating(false)
+    arrive.reset()
+  }
+
+  return { depart, arrive, locating, cancelLocating, lastLocation }
 }

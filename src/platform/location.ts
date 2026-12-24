@@ -4,7 +4,8 @@ export type LocationResult =
   | { ok: true; latitude: number; longitude: number; accuracyM: number }
   | { ok: false; reason: LocationFailure }
 
-const TIMEOUT_MS = 15_000
+/** 위치를 기다리는 가장 긴 시간(초). 화면 안내에도 씁니다. */
+export const LOCATION_TIMEOUT_SECONDS = 15
 /** GeolocationPositionError.code */
 const PERMISSION_DENIED = 1
 const TIMEOUT = 3
@@ -27,7 +28,7 @@ export function readCurrentLocation(): Promise<LocationResult> {
           ok: false,
           reason: code === PERMISSION_DENIED ? 'denied' : code === TIMEOUT ? 'timeout' : 'unavailable',
         }),
-      { enableHighAccuracy: true, timeout: TIMEOUT_MS, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: LOCATION_TIMEOUT_SECONDS * 1000, maximumAge: 0 },
     )
   })
 }
