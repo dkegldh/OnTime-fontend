@@ -33,3 +33,23 @@ export async function listAllGroupMeetings(groupId: number, signal?: AbortSignal
   } while (cursor !== undefined)
   return meetings
 }
+
+export type MyAttendance = components['schemas']['AttendanceResponse']
+export type ArriveRequest = components['schemas']['ArriveRequest']
+
+/** 출발. 시각은 서버가 정합니다. 같은 키로 다시 보내면 처음 성공한 응답을 돌려줍니다. */
+export function departMeeting(meetingId: number, idempotencyKey: string): Promise<MyAttendance> {
+  return apiRequest<MyAttendance>(`/api/v1/meetings/${meetingId}/depart`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}
+
+/** 도착. 현재 위치만 보내고, 거리와 지각은 서버가 판정합니다. */
+export function arriveMeeting(meetingId: number, body: ArriveRequest, idempotencyKey: string): Promise<MyAttendance> {
+  return apiRequest<MyAttendance>(`/api/v1/meetings/${meetingId}/arrive`, {
+    method: 'POST',
+    body,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+}

@@ -1,5 +1,6 @@
 import { useParams } from 'react-router'
 import type { AttendanceStatus, MeetingAttendance, MeetingDetail } from '../api/meetings'
+import { AttendanceActions } from '../components/AttendanceActions'
 import { BackLink } from '../components/BackLink'
 import { Destination } from '../components/Destination'
 import { LateRules } from '../components/LateRules'
@@ -28,7 +29,7 @@ const UNAVAILABLE_CODES: ReadonlySet<string> = new Set(['MEETING_NOT_FOUND', 'NO
 
 const timeOf = (instant: string | null) => (instant === null ? undefined : formatDateTime(instant)?.time)
 
-/** 회차 상세: 일정과 장소, 내 상태, 멤버 현황, 지각 규칙 */
+/** 회차 상세: 일정과 장소, 내 상태, 멤버 현황, 지각 규칙, 출발·도착 버튼 */
 export default function MeetingDetailPage() {
   const meetingId = parseResourceId(useParams().meetingId)
   if (meetingId === null) return <NotFoundPage />
@@ -93,6 +94,8 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
         />
         <LateRules rules={meeting} meetingTime={at?.time ?? ''} />
       </div>
+      <div className="mt-auto" />
+      <AttendanceActions meeting={meeting} />
     </section>
   )
 }
