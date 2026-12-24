@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AttendanceStatus, MeetingAttendance, MeetingStatus, MeetingSummary } from '../api/meetings'
-import { pickCurrentMeetings, splitByRoute } from './attendance'
+import { describeAttendance, pickCurrentMeetings, splitByRoute, summarizeAttendances } from './attendance'
 
 const person = (userId: number, status: AttendanceStatus, departedAt: string | null = null): MeetingAttendance => ({
   userId,
@@ -28,6 +28,18 @@ describe('splitByRoute', () => {
     ])
     expect(ids(onRoute)).toEqual([4, 8, 3, 7, 1, 6])
     expect(ids(away)).toEqual([2, 5])
+  })
+})
+
+describe('지각한 멤버', () => {
+  it('출발 시각이 있으면 이동 중, 없으면 출발 전으로 알려주고 인원도 위치로 센다', () => {
+    const coming = person(1, 'LATE', '2026-12-18T09:30:00Z')
+    const waiting = person(2, 'LATE')
+    expect(describeAttendance(coming)).toEqual({ label: '지각, 이동 중', tone: 'lateMoving' })
+    expect(describeAttendance(waiting)).toEqual({ label: '지각, 출발 전', tone: 'late' })
+    expect(summarizeAttendances([coming, waiting, person(3, 'LATE_ARRIVED'), person(4, 'ARRIVED')])).toBe(
+      '도착 2명, 이동 중 1명, 출발 전 1명',
+    )
   })
 })
 

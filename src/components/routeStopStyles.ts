@@ -10,6 +10,9 @@ export const stopMarkerClass: Record<RouteStopTone, string> = {
     'size-4 bg-moving shadow-[0_0_0_4px_var(--color-paper),0_0_0_9px_color-mix(in_srgb,var(--color-moving)_20%,transparent)]',
   arrived: 'size-6 border-[5px] border-arrived bg-paper',
   late: 'size-6 border-[5px] border-late bg-paper',
+  // 지각했지만 오는 중: 이동 중과 같은 점을 지각 색으로. 움직임은 주지 않습니다.
+  lateMoving:
+    'size-4 bg-late shadow-[0_0_0_4px_var(--color-paper),0_0_0_9px_color-mix(in_srgb,var(--color-late)_20%,transparent)]',
   excused: 'size-6 border-[3px] border-dashed border-ready bg-paper',
   destination: 'size-8 border-[6px] border-ink bg-paper',
 }
@@ -20,6 +23,7 @@ export const stopStatusClass: Record<RouteStopTone, string> = {
   moving: 'text-moving',
   arrived: 'text-line-ink',
   late: 'text-late',
+  lateMoving: 'text-late',
   excused: 'text-ink-soft',
   destination: 'text-ink-soft',
 }

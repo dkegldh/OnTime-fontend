@@ -70,7 +70,7 @@ function GroupContent({ group }: { group: MeetingGroup }) {
       <GroupNotice />
       <div className="mt-6 flex flex-col gap-9">
         <Schedule group={group} />
-        <GroupMeetings groupId={group.id} title={group.type === 'RECURRING' ? '회차' : '참석 현황'} />
+        <GroupMeetings groupId={group.id} recurring={group.type === 'RECURRING'} />
         {isOwner && <InviteCodeSection groupId={group.id} />}
         <LateRules rules={group} meetingTime={group.meetingTime} />
         <GroupMembers groupId={group.id} />

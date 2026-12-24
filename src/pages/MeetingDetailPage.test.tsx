@@ -41,7 +41,7 @@ describe('회차 상세', () => {
     openAt('2026-12-17T12:00', '/meetings/2400')
 
     expect(await screen.findByRole('heading', { level: 1, name: '금요일 저녁 모임' })).toBeInTheDocument()
-    expect(document.title).toBe('금요일 저녁 모임 · OnTime')
+    expect(document.title).toBe('12월 18일 (금) 약속, 금요일 저녁 모임 · OnTime')
     expect(screen.getByText('시작 전')).toBeInTheDocument()
     const schedule = screen.getByRole('region', { name: '일정과 장소' })
     expect(schedule).toHaveTextContent('12월 18일 (금) 19:00내일')
@@ -64,11 +64,18 @@ describe('회차 상세', () => {
 
     const rows = rowsOf(await findRoute())
     expect(screen.getByText('진행 중')).toBeInTheDocument()
-    expect(rows[0]).toMatch(/지각$/)
-    expect(rows).toContain('정시도착09:40 출발지각')
+    // 지각은 출발 시각이 있는지로 오는 중인지 나눕니다.
+    expect(rows[0]).toMatch(/지각, 출발 전$/)
+    expect(rows).toContain('정시도착09:40 출발지각, 이동 중')
+    expect(screen.getByText('도착 10명, 이동 중 5명, 출발 전 5명, 빠짐 4명')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '내 상태' })).toHaveTextContent('규칙: 10:05부터 지각, 벌칙 1회')
     expect(rows).toContain('뛰는중09:15 출발도착09:50')
     expect(rows).toContain('지하철2호선09:45 출발지각 도착10:05')
-    expect(rows.indexOf('정시도착09:40 출발지각')).toBeLessThan(rows.indexOf('뛰는중09:15 출발도착09:50'))
+    expect(rows.indexOf('정시도착09:40 출발지각, 이동 중')).toBeLessThan(
+      rows.indexOf('지하철2호선09:45 출발지각 도착10:05'),
+    )
+    // 먼저 도착한 사람이 약속 장소에 더 가깝습니다.
+    expect(rows.indexOf('지하철2호선09:45 출발지각 도착10:05')).toBeLessThan(rows.indexOf('뛰는중09:15 출발도착09:50'))
     const away = screen.getByRole('list', { name: '참석하지 않는 멤버' })
     for (const row of rowsOf(away)) expect(row).toMatch(/빠짐$/)
   })
@@ -104,7 +111,7 @@ describe('회차 상세', () => {
   it('시작한 뒤 참여해 myStatus 가 null 이면 참석 기록이 없다고 안내한다 (벌칙)', async () => {
     openAt('2026-12-17T12:00', '/meetings/2300')
 
-    expect(await screen.findByText(/이 회차에는 참석 기록이 없어요/)).toBeInTheDocument()
+    expect(await screen.findByText(/이 약속에는 참석 기록이 없어요/)).toBeInTheDocument()
     expect(within(await findRoute()).queryByText('나')).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: '지각 규칙' })).toHaveTextContent('벌칙 2회')
   })
@@ -158,13 +165,16 @@ describe('그룹 상세의 회차 목록', () => {
       '12월 21일 (월) 10:00 시작 전, 나는 출발 전',
     ])
 
-    await userEvent.click(screen.getByRole('button', { name: '회차 8개 모두 보기' }))
-    expect(rowsOf(list)).toHaveLength(8)
-    expect(rowsOf(list)[0]).toBe('12월 7일 (월) 10:00 종료, 내 참석 기록 없음')
+    await userEvent.click(screen.getByRole('button', { name: '다른 회차 6개 보기' }))
+    // 지금 회차는 제자리에 두고, 나머지를 아래에 붙입니다.
+    expect(rowsOf(list)).toHaveLength(2)
+    expect(rowsOf(screen.getByRole('list', { name: '다음 회차' }))).toHaveLength(5)
+    const past = screen.getByRole('list', { name: '지난 회차' })
+    expect(rowsOf(past)).toEqual(['12월 7일 (월) 10:00 종료, 내 참석 기록 없음'])
     expect(screen.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true')
 
-    await userEvent.click(within(list).getAllByRole('link')[0])
-    expect(await screen.findByText(/이 회차에는 참석 기록이 없어요/)).toBeInTheDocument()
+    await userEvent.click(within(past).getByRole('link'))
+    expect(await screen.findByText(/이 약속에는 참석 기록이 없어요/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/meetings/2300')
   })
 
@@ -185,7 +195,7 @@ describe('그룹 상세의 회차 목록', () => {
     )
     openAt('2026-12-17T12:00', '/groups/23')
 
-    expect(await screen.findByRole('button', { name: '회차 2개 모두 보기' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '다른 회차 1개 보기' })).toBeInTheDocument()
     expect(queries).toEqual(['?size=50', '?cursor=7&size=50'])
   })
 
@@ -193,10 +203,10 @@ describe('그룹 상세의 회차 목록', () => {
     server.use(http.get(meetingsUrl, errorBody(500, 'INTERNAL_SERVER_ERROR', '잠시 후 다시 시도해 주세요.'), { once: true }))
     openAt('2026-12-17T12:00', '/groups/24')
 
-    await userEvent.click(await screen.findByRole('button', { name: '회차 다시 불러오기' }))
+    await userEvent.click(await screen.findByRole('button', { name: '참석 현황 다시 불러오기' }))
     expect(screen.getByRole('region', { name: '지각 규칙' })).toBeInTheDocument()
     expect(rowsOf(await screen.findByRole('list', { name: '참석 현황' }))).toEqual([
-      '12월 18일 (금) 19:00 시작 전, 나는 출발 전',
+      '멤버 현황 보기 시작 전, 나는 출발 전',
     ])
   })
 })

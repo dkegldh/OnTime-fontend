@@ -1,5 +1,5 @@
 import { useParams } from 'react-router'
-import type { MeetingAttendance, MeetingDetail } from '../api/meetings'
+import type { AttendanceStatus, MeetingAttendance, MeetingDetail } from '../api/meetings'
 import { BackLink } from '../components/BackLink'
 import { Destination } from '../components/Destination'
 import { LateRules } from '../components/LateRules'
@@ -10,8 +10,16 @@ import { stopStatusClass } from '../components/routeStopStyles'
 import { TimeText } from '../components/TimeText'
 import { useMe } from '../hooks/useMe'
 import { useMeeting } from '../hooks/useMeeting'
-import { attendanceLabel, attendanceTone, meetingStatusLabel, splitByRoute } from '../lib/attendance'
-import { formatDateTime, formatRelativeInstant } from '../lib/localDateTime'
+import {
+  attendanceLabel,
+  attendanceTone,
+  describeAttendance,
+  meetingStatusLabel,
+  splitByRoute,
+  summarizeAttendances,
+} from '../lib/attendance'
+import { formatDateTime, formatRelativeInstant, formatTimeAfter } from '../lib/localDateTime'
+import { formatWon } from '../lib/money'
 import { parseResourceId } from '../lib/resourceId'
 import NotFoundPage from './NotFoundPage'
 
@@ -35,8 +43,8 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
     const unavailable = UNAVAILABLE_CODES.has(error.code)
     return (
       <LoadError
-        pageTitle="회차"
-        heading={unavailable ? '이 회차를 볼 수 없어요' : '회차를 불러오지 못했어요'}
+        pageTitle="약속"
+        heading={unavailable ? '이 약속을 볼 수 없어요' : '약속을 불러오지 못했어요'}
         error={error}
         onRetry={unavailable ? undefined : () => void query.refetch()}
       />
@@ -46,10 +54,10 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
   if (!meeting) {
     return (
       <section className="flex flex-1 flex-col">
-        <PageTitle title="회차" />
+        <PageTitle title="약속" />
         <BackLink to="/">내 그룹으로</BackLink>
         <p role="status" className="my-auto text-center text-ink-soft">
-          회차를 불러오고 있어요.
+          약속을 불러오고 있어요.
         </p>
       </section>
     )
@@ -60,10 +68,13 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
 
   return (
     <section className="flex flex-1 flex-col">
-      <PageTitle title={meeting.groupName} />
+      {/* 그룹 화면이나 같은 그룹의 다른 회차와 구분되게 날짜를 앞에 둡니다. */}
+      <PageTitle title={at ? `${at.date} 약속, ${meeting.groupName}` : meeting.groupName} />
       <BackLink to={`/groups/${meeting.groupId}`}>그룹으로</BackLink>
       <h1 className="mt-1 text-2xl font-bold">{meeting.groupName}</h1>
-      <p className="mt-1 text-sm font-medium text-ink-soft">{meetingStatusLabel[meeting.status]}</p>
+      <p className={`mt-1 text-sm ${meeting.status === 'ONGOING' ? 'font-semibold' : 'font-medium text-ink-soft'}`}>
+        {meetingStatusLabel[meeting.status]}
+      </p>
       <div className="mt-6 flex flex-col gap-9">
         <Destination>
           <p className="text-lg font-bold">
@@ -87,9 +98,13 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
 }
 
 /** 상태는 서버 값 그대로 보여줍니다. 유예가 막 지났어도 기기 시계로 앞질러 지각이라고 하지 않습니다. */
-function MyStatus({ meeting: { myStatus, attendances } }: { meeting: MeetingDetail }) {
+function MyStatus({ meeting }: { meeting: MeetingDetail }) {
   const me = useMe()
-  const mine = attendances.find(({ userId }) => userId === me.data?.id)
+  const { myStatus } = meeting
+  const mine = meeting.attendances.find(({ userId }) => userId === me.data?.id)
+  const shown = mine
+    ? describeAttendance(mine)
+    : myStatus && { label: attendanceLabel[myStatus], tone: attendanceTone[myStatus] }
   const arrivedTime = timeOf(mine?.arrivedAt ?? null)
   const departedTime = timeOf(mine?.departedAt ?? null)
 
@@ -98,38 +113,53 @@ function MyStatus({ meeting: { myStatus, attendances } }: { meeting: MeetingDeta
       <h2 id="my-status-title" className="text-base font-bold">
         내 상태
       </h2>
-      {myStatus === null ? (
+      {!myStatus || !shown ? (
         <p className="text-pretty text-[15px] text-ink-soft">
-          약속이 시작된 뒤 그룹에 참여해서, 이 회차에는 참석 기록이 없어요.
+          약속이 시작된 뒤 그룹에 참여해서, 이 약속에는 참석 기록이 없어요.
         </p>
       ) : (
         <div className="flex items-center gap-4">
-          <span className="flex w-8 shrink-0 justify-center">
-            <StopMarker tone={attendanceTone[myStatus]} />
+          <span className="flex w-10 shrink-0 justify-center">
+            <StopMarker tone={shown.tone} />
           </span>
-          <p>
-            <span className={`text-lg font-bold ${stopStatusClass[attendanceTone[myStatus]]}`}>
-              {attendanceLabel[myStatus]}
-            </span>
-            {(departedTime || arrivedTime) && (
-              <span className="ml-3 text-[15px] text-ink-soft">
-                {departedTime && (
-                  <>
-                    <TimeText>{departedTime}</TimeText> 출발
-                  </>
-                )}
-                {departedTime && arrivedTime && ', '}
-                {arrivedTime && (
-                  <>
-                    <TimeText>{arrivedTime}</TimeText> 도착
-                  </>
-                )}
-              </span>
-            )}
-          </p>
+          <div className="min-w-0">
+            <p>
+              <span className={`text-lg font-bold ${stopStatusClass[shown.tone]}`}>{shown.label}</span>
+              {(departedTime || arrivedTime) && (
+                <span className="ml-3 text-[15px] text-ink-soft">
+                  {departedTime && (
+                    <>
+                      <TimeText>{departedTime}</TimeText> 출발
+                    </>
+                  )}
+                  {departedTime && arrivedTime && ', '}
+                  {arrivedTime && (
+                    <>
+                      <TimeText>{arrivedTime}</TimeText> 도착
+                    </>
+                  )}
+                </span>
+              )}
+            </p>
+            <MyRule meeting={meeting} status={myStatus} />
+          </div>
         </div>
       )}
     </section>
+  )
+}
+
+/** 지각·결석이면 근거가 된 규칙을 함께 보여줍니다. 실제로 매겨진 벌금은 서버의 원장이 기준이라 여기서 확정하지 않습니다. */
+function MyRule({ meeting, status }: { meeting: MeetingDetail; status: AttendanceStatus }) {
+  const absent = status === 'ABSENT'
+  if (!absent && status !== 'LATE' && status !== 'LATE_ARRIVED') return null
+  const from = formatTimeAfter(timeOf(meeting.meetingAt) ?? '', absent ? meeting.absentAfterMinutes : meeting.graceMinutes)
+  const times = absent ? 2 : 1
+  return (
+    <p className="mt-0.5 text-sm text-ink-soft">
+      규칙: <TimeText>{from}</TimeText>부터 {absent ? '결석' : '지각'},{' '}
+      {meeting.fineType === 'MONEY' ? `벌금 ${formatWon(meeting.fineAmount * times)}` : `벌칙 ${times}회`}
+    </p>
   )
 }
 
@@ -146,15 +176,18 @@ function Members({ meeting, updatedAt, refreshing, errorMessage, onRefresh }: Me
   const { onRoute, away } = splitByRoute(meeting.attendances)
   const updatedTime = timeOf(new Date(updatedAt).toISOString())
 
-  const toStop = ({ userId, nickname, status, departedAt, arrivedAt }: MeetingAttendance): RouteStop => ({
-    id: String(userId),
-    name: nickname,
-    isMe: userId === me.data?.id,
-    status: attendanceLabel[status],
-    time: timeOf(arrivedAt),
-    departedTime: timeOf(departedAt),
-    tone: attendanceTone[status],
-  })
+  const toStop = (attendance: MeetingAttendance): RouteStop => {
+    const { label, tone } = describeAttendance(attendance)
+    return {
+      id: String(attendance.userId),
+      name: attendance.nickname,
+      isMe: attendance.userId === me.data?.id,
+      status: label,
+      time: timeOf(attendance.arrivedAt),
+      departedTime: timeOf(attendance.departedAt),
+      tone,
+    }
+  }
 
   return (
     <section aria-labelledby="attendance-title" className="flex flex-col gap-3">
@@ -190,6 +223,7 @@ function Members({ meeting, updatedAt, refreshing, errorMessage, onRefresh }: Me
           {errorMessage} 마지막으로 받은 상태를 보여주고 있어요.
         </p>
       )}
+      <p className="text-pretty text-[15px] font-medium">{summarizeAttendances(meeting.attendances)}</p>
       <RouteLine
         dense
         label="약속 장소로 가는 멤버"
