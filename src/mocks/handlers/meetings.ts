@@ -8,6 +8,7 @@ import { errorResponse, requireAuth, type ErrorResponse } from '../responses'
 type MeetingDetailResponse = components['schemas']['MeetingDetailResponse']
 type AttendanceResponse = components['schemas']['AttendanceResponse']
 type ArriveRequest = components['schemas']['ArriveRequest']
+type EventTicketResponse = components['schemas']['MeetingEventTicketResponse']
 type MeetingPage = components['schemas']['CursorResponseMeetingSummary']
 
 const DEFAULT_SIZE = 20
@@ -30,6 +31,7 @@ function meetingsOf(groupId: number): MeetingDetailResponse[] | null {
 
 const MINUTE_MS = 60 * 1000
 const OPEN_BEFORE_MS = 180 * MINUTE_MS
+const EVENT_TICKET_TTL_MS = 15 * 1000
 
 /** 내가 누른 결과를 반영합니다. 도착하지 않았으면 스케줄러처럼 유예 끝 정각부터 지각, 결석 시각 정각부터 결석입니다. */
 function withMyAttendance(meeting: MeetingDetailResponse, now: number): MeetingDetailResponse {
@@ -49,7 +51,7 @@ function withMyAttendance(meeting: MeetingDetailResponse, now: number): MeetingD
 }
 
 /** 목업의 회차 번호는 그룹 번호 × 100 + 순서입니다. */
-const findMeeting = (meetingId: number) => meetingsOf(Math.floor(meetingId / 100))?.find(({ id }) => id === meetingId)
+export const findMeeting = (meetingId: number) => meetingsOf(Math.floor(meetingId / 100))?.find(({ id }) => id === meetingId)
 
 const meetingNotFound = () => errorResponse(404, 'MEETING_NOT_FOUND', '약속을 찾을 수 없어요.')
 const invalidState = () => errorResponse(409, 'INVALID_STATE', '지금은 할 수 없는 동작이에요.')
@@ -140,6 +142,22 @@ export const meetingHandlers = [
       if (unauthorized) return unauthorized
       const meeting = findMeeting(Number(params.meetingId))
       return meeting ? HttpResponse.json<MeetingDetailResponse>(meeting) : meetingNotFound()
+    },
+  ),
+
+  http.post<{ meetingId: string }, never, EventTicketResponse | ErrorResponse>(
+    '/api/v1/meetings/:meetingId/event-tickets',
+    ({ request, params }) => {
+      const unauthorized = requireAuth(request)
+      if (unauthorized) return unauthorized
+      const meetingId = Number(params.meetingId)
+      if (!findMeeting(meetingId)) return meetingNotFound()
+      const ticket = crypto.randomUUID()
+      db.eventTickets.set(ticket, meetingId)
+      return HttpResponse.json<EventTicketResponse>(
+        { ticket, expiresAt: new Date(Date.now() + EVENT_TICKET_TTL_MS).toISOString() },
+        { status: 201 },
+      )
     },
   ),
 

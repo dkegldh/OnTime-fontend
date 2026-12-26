@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AttendanceStatus, MeetingAttendance, MeetingStatus, MeetingSummary } from '../api/meetings'
-import { describeAttendance, pickCurrentMeetings, splitByRoute, summarizeAttendances } from './attendance'
+import type { AttendanceStatus, MeetingAttendance, MeetingDetail, MeetingStatus, MeetingSummary } from '../api/meetings'
+import { applyAttendanceEvent, applyMeetingStatus, describeAttendance, pickCurrentMeetings, splitByRoute, summarizeAttendances } from './attendance'
 
 const person = (userId: number, status: AttendanceStatus, departedAt: string | null = null): MeetingAttendance => ({
   userId,
@@ -53,5 +53,43 @@ describe('pickCurrentMeetings', () => {
     expect(picked('CLOSED', 'SCHEDULED', 'SCHEDULED')).toEqual([1])
     expect(picked('CLOSED', 'CLOSED')).toEqual([1])
     expect(picked()).toEqual([])
+  })
+})
+
+describe('실시간 이벤트 반영', () => {
+  const meeting = {
+    status: 'ONGOING',
+    myStatus: 'READY',
+    attendances: [
+      { ...person(1, 'READY'), version: 3 },
+      { ...person(2, 'READY'), version: 3 },
+    ],
+  } as MeetingDetail
+  const event = (userId: number, version: number) => ({
+    userId,
+    status: 'ARRIVED' as const,
+    departedAt: null,
+    arrivedAt: '2026-12-18T09:50:00Z',
+    version,
+  })
+
+  it('version 이 더 클 때만 그 멤버를 바꾸고, 나일 때만 myStatus 도 바꾼다', () => {
+    const mine = applyAttendanceEvent(meeting, event(1, 4), 1)
+    expect(mine.myStatus).toBe('ARRIVED')
+    expect(mine.attendances[0]).toMatchObject({ ...event(1, 4), nickname: '멤버1' })
+    expect(mine.attendances[1]).toBe(meeting.attendances[1])
+    expect(applyAttendanceEvent(meeting, event(2, 4), 1).myStatus).toBe('READY')
+  })
+
+  it('version 이 같거나 작은 이벤트와 모르는 멤버는 무시한다', () => {
+    for (const ignored of [event(1, 3), event(1, 2), event(9, 9)]) {
+      expect(applyAttendanceEvent(meeting, ignored, 1)).toBe(meeting)
+    }
+  })
+
+  it('회차 상태는 앞으로만 간다', () => {
+    expect(applyMeetingStatus(meeting, 'CLOSED').status).toBe('CLOSED')
+    expect(applyMeetingStatus(meeting, 'ONGOING')).toBe(meeting)
+    expect(applyMeetingStatus(meeting, 'SCHEDULED')).toBe(meeting)
   })
 })

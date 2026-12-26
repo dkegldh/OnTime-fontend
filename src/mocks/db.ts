@@ -24,6 +24,8 @@ interface MockDb {
   myAttendances: Map<number, AttendanceResponse>
   /** 출발·도착의 `주소 + Idempotency-Key` 별로 처음 성공한 본문과 응답 */
   attendanceByKey: Map<string, { body: string; response: AttendanceResponse }>
+  /** 아직 쓰지 않은 실시간 연결 토큰과 회차 번호 */
+  eventTickets: Map<string, number>
   session: {
     /** 리프레시 쿠키가 살아 있는지. 브라우저 쿠키 대신 이 값으로 재발급 성공 여부를 정합니다. */
     loggedIn: boolean
@@ -43,6 +45,7 @@ function createInitialDb(): MockDb {
     friendInvites: createMockFriendInvites(),
     myAttendances: new Map(),
     attendanceByKey: new Map(),
+    eventTickets: new Map(),
     // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
     session: { loggedIn: true, accessToken: null, issuedCount: 0 },
   }

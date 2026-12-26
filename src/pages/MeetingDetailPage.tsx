@@ -1,4 +1,5 @@
 import { useParams } from 'react-router'
+import type { ConnectionState } from '../api/meetingEvents'
 import type { AttendanceStatus, MeetingAttendance, MeetingDetail } from '../api/meetings'
 import { AttendanceActions } from '../components/AttendanceActions'
 import { BackLink } from '../components/BackLink'
@@ -11,6 +12,7 @@ import { stopStatusClass } from '../components/routeStopStyles'
 import { TimeText } from '../components/TimeText'
 import { useMe } from '../hooks/useMe'
 import { useMeeting } from '../hooks/useMeeting'
+import { useMeetingEvents } from '../hooks/useMeetingEvents'
 import {
   attendanceLabel,
   attendanceTone,
@@ -39,6 +41,7 @@ export default function MeetingDetailPage() {
 function MeetingDetailView({ meetingId }: { meetingId: number }) {
   const query = useMeeting(meetingId)
   const { data: meeting, error } = query
+  const connection = useMeetingEvents(meetingId, meeting !== undefined && meeting.status !== 'CLOSED')
 
   if (error && (!meeting || UNAVAILABLE_CODES.has(error.code))) {
     const unavailable = UNAVAILABLE_CODES.has(error.code)
@@ -87,6 +90,7 @@ function MeetingDetailView({ meetingId }: { meetingId: number }) {
         <MyStatus meeting={meeting} />
         <Members
           meeting={meeting}
+          connection={connection}
           updatedAt={query.dataUpdatedAt}
           refreshing={query.isFetching}
           errorMessage={error?.message}
@@ -168,13 +172,14 @@ function MyRule({ meeting, status }: { meeting: MeetingDetail; status: Attendanc
 
 interface MembersProps {
   meeting: MeetingDetail
+  connection: ConnectionState
   updatedAt: number
   refreshing: boolean
   errorMessage?: string
   onRefresh: () => void
 }
 
-function Members({ meeting, updatedAt, refreshing, errorMessage, onRefresh }: MembersProps) {
+function Members({ meeting, connection, updatedAt, refreshing, errorMessage, onRefresh }: MembersProps) {
   const me = useMe()
   const { onRoute, away } = splitByRoute(meeting.attendances)
   const updatedTime = timeOf(new Date(updatedAt).toISOString())
@@ -203,6 +208,8 @@ function Members({ meeting, updatedAt, refreshing, errorMessage, onRefresh }: Me
           <p role="status" className="text-sm text-ink-soft">
             {refreshing ? (
               '새로 받고 있어요'
+            ) : connection === 'live' ? (
+              '실시간 연결됨'
             ) : (
               <>
                 <TimeText>{updatedTime}</TimeText> 기준
@@ -226,7 +233,15 @@ function Members({ meeting, updatedAt, refreshing, errorMessage, onRefresh }: Me
           {errorMessage} 마지막으로 받은 상태를 보여주고 있어요.
         </p>
       )}
-      <p className="text-pretty text-[15px] font-medium">{summarizeAttendances(meeting.attendances)}</p>
+      {/* 실시간으로 바뀐 인원을 스크린 리더도 알 수 있게 합니다. */}
+      <div aria-live="polite" className="flex flex-col gap-3">
+        {connection === 'reconnecting' && !errorMessage && (
+          <p className="text-pretty text-sm font-semibold">
+            실시간 연결이 끊겨서 다시 연결하고 있어요. 마지막으로 받은 상태를 보여주고 있어요.
+          </p>
+        )}
+        <p className="text-pretty text-[15px] font-medium">{summarizeAttendances(meeting.attendances)}</p>
+      </div>
       <RouteLine
         dense
         label="약속 장소로 가는 멤버"

@@ -1,3 +1,4 @@
+import type { AttendanceEvent } from '../api/meetingEvents'
 import type {
   AttendanceStatus,
   MeetingAttendance,
@@ -127,4 +128,31 @@ export function applyMyAttendance(meeting: MeetingDetail, mine: MyAttendance): M
       one.userId === mine.userId ? { ...one, status, departedAt, arrivedAt } : one,
     ),
   }
+}
+
+/**
+ * 실시간 `attendance` 이벤트를 반영합니다. 이미 반영된 이벤트가 뒤늦게 올 수 있어 `version` 이 더 클 때만 바꿉니다.
+ * 바꿀 것이 없으면 받은 객체를 그대로 돌려줍니다.
+ */
+export function applyAttendanceEvent(
+  meeting: MeetingDetail,
+  { userId, status, departedAt, arrivedAt, version }: AttendanceEvent,
+  myUserId: number | undefined,
+): MeetingDetail {
+  const current = meeting.attendances.find((one) => one.userId === userId)
+  if (!current || version <= current.version) return meeting
+  return {
+    ...meeting,
+    myStatus: userId === myUserId ? status : meeting.myStatus,
+    attendances: meeting.attendances.map((one) =>
+      one === current ? { ...one, status, departedAt, arrivedAt, version } : one,
+    ),
+  }
+}
+
+const STATUS_ORDER: MeetingStatus[] = ['SCHEDULED', 'ONGOING', 'CLOSED']
+
+/** 회차 상태는 앞으로만 갑니다. 뒤로 가는 이벤트는 버립니다. */
+export function applyMeetingStatus(meeting: MeetingDetail, status: MeetingStatus): MeetingDetail {
+  return STATUS_ORDER.indexOf(status) > STATUS_ORDER.indexOf(meeting.status) ? { ...meeting, status } : meeting
 }
