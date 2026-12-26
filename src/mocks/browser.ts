@@ -1,6 +1,7 @@
 import { setupWorker } from 'msw/browser'
 import { db, onMockSessionChange } from './db'
 import { handlers } from './handlers'
+import { meetingEventHandlers } from './handlers/meetingEvents'
 
 /*
  * 실제 리프레시 쿠키처럼, 목업에서 로그아웃하면 새로고침해도 로그아웃 상태가 이어지게 합니다.
@@ -16,4 +17,4 @@ onMockSessionChange((loggedIn) => {
   else sessionStorage.setItem(LOGGED_OUT_KEY, '1')
 })
 
-export const worker = setupWorker(...handlers)
+export const worker = setupWorker(...handlers, ...meetingEventHandlers)

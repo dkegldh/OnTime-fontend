@@ -131,7 +131,8 @@ async function send(path: string, options: RequestOptions, token: string | null)
   }
 }
 
-function buildUrl(path: string, query: RequestOptions['query']): string {
+/** API 주소. `EventSource` 처럼 `apiRequest` 를 쓸 수 없는 연결에만 직접 씁니다. */
+export function buildUrl(path: string, query: RequestOptions['query']): string {
   const base = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/+$/, '')
   const url = new URL(base + path)
   if (query) {

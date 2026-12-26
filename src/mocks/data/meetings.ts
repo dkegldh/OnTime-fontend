@@ -35,10 +35,13 @@ const closed: Plan[] = [
   ['ARRIVED', null, -3],
 ]
 
-function plansAt(elapsedMinutes: number, { graceMinutes, absentAfterMinutes }: MeetingGroupResponse): Plan[] {
-  if (elapsedMinutes >= absentAfterMinutes) return closed
-  if (elapsedMinutes >= graceMinutes) return afterGrace
-  return elapsedMinutes >= -40 ? opened : beforeOpen
+const STAGES = [beforeOpen, opened, afterGrace, closed]
+
+/** 지금 단계(`STAGES` 의 순서). 참석 행의 `version` 도 단계마다 커집니다. */
+function stageAt(elapsedMinutes: number, { graceMinutes, absentAfterMinutes }: MeetingGroupResponse): number {
+  if (elapsedMinutes >= absentAfterMinutes) return 3
+  if (elapsedMinutes >= graceMinutes) return 2
+  return elapsedMinutes >= -40 ? 1 : 0
 }
 
 /**
@@ -58,7 +61,8 @@ export function createMockMeetings(
     const id = group.id * 100 + index
     const meetingAt = first + index * WEEK_MS
     const elapsed = (now - meetingAt) / MINUTE_MS
-    const plans = plansAt(elapsed, group)
+    const stage = stageAt(elapsed, group)
+    const plans = STAGES[stage]
     const instant = (minutes: number | null) =>
       minutes === null ? null : new Date(meetingAt + minutes * MINUTE_MS).toISOString()
     const attendances = members
@@ -72,7 +76,7 @@ export function createMockMeetings(
           status,
           departedAt: instant(departed),
           arrivedAt: instant(arrived),
-          version: status === 'READY' ? 0 : 1,
+          version: status === 'READY' ? 0 : stage,
         }
       })
       .filter(({ userId }) => id !== 2300 || userId !== myUserId)
