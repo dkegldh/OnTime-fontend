@@ -1,5 +1,6 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import type { MeetingGroup } from '../api/groups'
+import { secondaryAction } from '../components/actionStyles'
 import { BackLink } from '../components/BackLink'
 import { Destination } from '../components/Destination'
 import { GroupMeetings } from '../components/GroupMeetings'
@@ -11,6 +12,7 @@ import { LoadError } from '../components/LoadError'
 import { PageTitle } from '../components/PageTitle'
 import { TimeText } from '../components/TimeText'
 import { useGroup } from '../hooks/useGroup'
+import { fineTypeLabel } from '../lib/fines'
 import { groupTypeLabel } from '../lib/groupLabels'
 import { formatLocalDate, formatLocalTime, formatRelativeDay, formatWeekdays } from '../lib/localDateTime'
 import { parseResourceId } from '../lib/resourceId'
@@ -19,7 +21,7 @@ import NotFoundPage from './NotFoundPage'
 /** 더 볼 수 없는 그룹. 다시 불러와도 같으므로 홈으로 보냅니다. */
 const UNAVAILABLE_CODES: ReadonlySet<string> = new Set(['GROUP_NOT_FOUND', 'NOT_GROUP_MEMBER'])
 
-/** 그룹 상세: 일정과 장소, 회차, 초대 코드(방장), 규칙, 멤버 */
+/** 그룹 상세: 일정과 장소, 회차, 초대 코드(방장), 규칙과 벌금, 멤버 */
 export default function GroupDetailPage() {
   const groupId = parseResourceId(useParams().groupId)
   if (groupId === null) return <NotFoundPage />
@@ -72,7 +74,12 @@ function GroupContent({ group }: { group: MeetingGroup }) {
         <Schedule group={group} />
         <GroupMeetings groupId={group.id} recurring={group.type === 'RECURRING'} />
         {isOwner && <InviteCodeSection groupId={group.id} />}
-        <LateRules rules={group} meetingTime={group.meetingTime} />
+        <div className="flex flex-col gap-3">
+          <LateRules rules={group} meetingTime={group.meetingTime} />
+          <Link to={`/groups/${group.id}/fines`} className={secondaryAction}>
+            {fineTypeLabel[group.fineType]} 현황 보기
+          </Link>
+        </div>
         <GroupMembers groupId={group.id} />
       </div>
     </>
