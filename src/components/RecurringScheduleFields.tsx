@@ -1,12 +1,11 @@
 import { useId } from 'react'
-import { endDateError, GROUP_LIMITS, type GroupFormErrors, type GroupFormValues } from '../lib/groupForm'
+import { endDateError, GROUP_LIMITS, recurringDates, type GroupFormErrors, type GroupFormValues } from '../lib/groupForm'
 import {
   addDays,
   formatLocalDate,
   formatLocalTime,
   formatWeekdays,
   isLocalDate,
-  listWeekdayDates,
   seoulTodayString,
   WEEKDAYS_FROM_MONDAY,
   weekdayLabel,
@@ -32,11 +31,12 @@ export function RecurringScheduleFields({ values, errors, startError, periodErro
   const hintId = useId()
   const { startDate, endDate, daysOfWeek } = values
   const daysError = errors.daysOfWeek
+  const periodDescription = periodError ? `${periodErrorId} ${hintId}` : hintId
   const lastEndDate = isLocalDate(startDate) ? addDays(startDate, GROUP_LIMITS.periodDays - 1) : undefined
 
   return (
     <fieldset className="min-w-0">
-      <legend className={fieldTitle}>요일과 기간</legend>
+      <legend className={fieldTitle}>요일, 시각, 기간</legend>
       <div className="mt-3 flex flex-col gap-5">
         <WeekdayField
           value={daysOfWeek}
@@ -60,7 +60,7 @@ export function RecurringScheduleFields({ values, errors, startError, periodErro
             value={startDate}
             error={startError ?? errors.startDate}
             invalid={Boolean(periodError)}
-            describedBy={hintId}
+            describedBy={periodDescription}
             onChange={(next) => onChange({ startDate: next })}
           />
           <ScheduleInput
@@ -71,17 +71,21 @@ export function RecurringScheduleFields({ values, errors, startError, periodErro
             value={endDate}
             error={errors.endDate}
             invalid={Boolean(periodError)}
-            describedBy={hintId}
+            describedBy={periodDescription}
             onChange={(next) => onChange({ endDate: next })}
           />
         </div>
         {periodError && <FieldError id={periodErrorId}>{periodError}</FieldError>}
-        <div aria-live="polite" className="empty:hidden">
-          {!daysError && !periodError && !errors.endDate && <SchedulePreview values={values} />}
+        <div>
+          {/* 비어 있어도 남겨 두어야 처음 나온 미리보기도 스크린 리더가 읽습니다. */}
+          <div aria-live="polite">
+            {!daysError && !periodError && !errors.endDate && <SchedulePreview values={values} />}
+          </div>
+          <p id={hintId} className={fieldHint}>
+            기간은 최대 {GROUP_LIMITS.periodDays}일{lastEndDate ? `, ${formatLocalDate(lastEndDate)}까지예요. ` : '이에요. '}
+            만든 뒤에는 요일, 시각, 기간을 바꿀 수 없어요.
+          </p>
         </div>
-        <p id={hintId} className={fieldHint}>
-          기간은 최대 {GROUP_LIMITS.periodDays}일이에요. 만든 뒤에는 요일, 시각, 기간을 바꿀 수 없어요.
-        </p>
       </div>
     </fieldset>
   )
@@ -175,23 +179,21 @@ function SchedulePreview({ values }: { values: GroupFormValues }) {
   if (daysOfWeek.length === 0 || meetingTime === '' || !isLocalDate(startDate) || !isLocalDate(endDate)) return null
   // 만들 수 없는 일정을 만들 수 있는 것처럼 보여주지 않습니다.
   const periodProblem = endDateError(startDate, endDate)
-  if (periodProblem) return <p className="text-pretty text-[15px]">종료일은 {periodProblem}</p>
-  const dates = listWeekdayDates(startDate, endDate, daysOfWeek)
-  if (dates.length === 0) return <p className="text-pretty text-[15px]">이 기간에는 고른 요일이 없어요.</p>
+  if (periodProblem) return <p className="mb-2 text-pretty text-[15px]">종료일은 {periodProblem}</p>
+  const dates = recurringDates(values)
+  if (dates.length === 0) return <p className="mb-2 text-pretty text-[15px]">이 기간에는 고른 요일이 없어요.</p>
   const time = formatLocalTime(meetingTime)
   return (
-    <div className="flex flex-col gap-0.5 text-pretty text-[15px]">
+    <div className="mb-2 flex flex-col gap-0.5 text-pretty text-[15px]">
       <p>
         <span className="font-semibold">{formatWeekdays(daysOfWeek)}</span> <TimeText>{time}</TimeText>에 모두{' '}
         <TimeText>{dates.length}</TimeText>번 만나요.
       </p>
-      <p>
-        첫 약속은 {formatLocalDate(dates[0])}
-        {dates.length > 1 && `, 마지막은 ${formatLocalDate(dates[dates.length - 1])}`}이에요.
-      </p>
+      <p>첫 약속: {formatLocalDate(dates[0])}</p>
+      {dates.length > 1 && <p>마지막 약속: {formatLocalDate(dates[dates.length - 1])}</p>}
       {dates[0] === seoulTodayString() && (
         <p className={fieldHint}>
-          만들 때 오늘 <TimeText>{time}</TimeText>이 지났으면 오늘 약속은 빠져요.
+          만들 때 오늘 <TimeText>{time}</TimeText>이 지났으면 {dates.length > 1 ? '오늘 약속은 빠져요.' : '만들 수 없어요.'}
         </p>
       )}
     </div>

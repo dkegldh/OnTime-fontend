@@ -80,6 +80,12 @@ export function endDateError(startDate: string, endDate: string): string | undef
   return endDate > last ? `${formatLocalDate(last)}까지 고를 수 있어요.` : undefined
 }
 
+/** 정기 모임으로 만들어질 날짜. 일정을 다 고르지 않았거나 만들 수 없는 기간이면 빈 목록 */
+export function recurringDates({ type, startDate, endDate, daysOfWeek, meetingTime }: GroupFormValues): string[] {
+  if (type !== 'RECURRING' || meetingTime === '' || endDateError(startDate, endDate)) return []
+  return listWeekdayDates(startDate, endDate, daysOfWeek)
+}
+
 /** 항목별 안내. 지난 일시인지는 기기 시계로 확정하지 않고 서버 응답으로만 알립니다. */
 export function validateGroupForm(values: GroupFormValues): GroupFormErrors {
   const errors: GroupFormErrors = {}

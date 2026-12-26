@@ -305,8 +305,12 @@ describe('정기 모임', () => {
     await fillCommon()
     await fillRecurring()
     expect(screen.getByText(/번 만나요/)).toHaveTextContent('매주 월·수 19:00에 모두 6번 만나요.')
-    expect(screen.getByText(/첫 약속은/)).toHaveTextContent(
-      '첫 약속은 12월 21일 (월), 마지막은 2027년 1월 6일 (수)이에요.',
+    expect(screen.getByText(/첫 약속:/)).toHaveTextContent('첫 약속: 12월 21일 (월)')
+    expect(screen.getByText(/마지막 약속:/)).toHaveTextContent('마지막 약속: 2027년 1월 6일 (수)')
+    expect(screen.getByLabelText('종료일')).toHaveAccessibleDescription(expect.stringContaining('2027년 3월 20일 (토)까지예요.'))
+    // 만들기 버튼 곁에서도 되돌릴 수 없는 일정을 다시 보여줍니다.
+    expect(screen.getByText(/번이에요/)).toHaveTextContent(
+      '매주 월·수 19:00, 모두 6번이에요. 만든 뒤에는 일정을 바꿀 수 없어요.',
     )
     await submit()
 
@@ -325,6 +329,14 @@ describe('정기 모임', () => {
     expect(await screen.findByRole('list', { name: '회차' })).toHaveTextContent('12월 21일 (월) 19:00')
     await userEvent.click(await screen.findByRole('button', { name: '다른 회차 5개 보기' }))
     expect(screen.getByRole('list', { name: '다음 회차' })).toHaveTextContent('12월 23일 (수) 19:00')
+  })
+
+  it('종류마다 무엇인지와 나중에 바꿀 수 없다는 것을 알려준다', async () => {
+    await openPage()
+    const type = screen.getByRole('group', { name: '약속 종류' })
+    expect(type).toHaveAccessibleDescription('하루만 만나는 약속이에요. 만든 뒤에는 종류를 바꿀 수 없어요.')
+    await userEvent.click(screen.getByRole('radio', { name: '정기' }))
+    expect(type).toHaveAccessibleDescription('기간 안에 정한 요일마다 만나요. 만든 뒤에는 종류를 바꿀 수 없어요.')
   })
 
   it('종류를 바꿔도 입력이 남고, 한 번으로 만들면 기간과 요일을 보내지 않는다', async () => {
@@ -366,16 +378,18 @@ describe('정기 모임', () => {
     await fillCommon()
     // 오늘(목) 12:00 정각은 이미 지난 것으로 봅니다.
     await fillRecurring({ start: '2026-12-17', end: '2026-12-17', time: '12:00', days: ['목요일'] })
-    expect(screen.getByText(/오늘 약속은 빠져요/)).toBeInTheDocument()
+    expect(screen.getByText(/만들 때 오늘/)).toHaveTextContent('만들 때 오늘 12:00이 지났으면 만들 수 없어요.')
     await submit()
 
     const message = '기간 안에 고른 요일의 약속이 없어요. 기간이나 요일을 바꿔 주세요.'
     expect(await screen.findByText(message)).toBeInTheDocument()
     expect(screen.getByRole('group', { name: '요일' })).toHaveAccessibleDescription(message)
+    expect(screen.getByLabelText('종료일')).toHaveAccessibleDescription(expect.stringContaining(message))
     await waitFor(() => expect(day('월요일')).toHaveFocus())
 
     setDate('종료일', '2026-12-24')
     expect(screen.queryByText(message)).not.toBeInTheDocument()
+    expect(screen.getByText(/만들 때 오늘/)).toHaveTextContent('오늘 약속은 빠져요.')
     await submit()
     // 지난 오늘 회차는 빼고 24일만 만듭니다.
     expect(await screen.findByText(/약속을 만들었어요/)).toBeInTheDocument()
@@ -386,7 +400,7 @@ describe('정기 모임', () => {
     await openPage()
     await fillRecurring({ end: '2027-03-21' })
     expect(screen.getByText(/까지 고를 수 있어요/)).toHaveTextContent('종료일은 2027년 3월 20일 (토)까지 고를 수 있어요.')
-    expect(screen.queryByText(/번 만나요/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/번 만나요|번이에요/)).not.toBeInTheDocument()
 
     setDate('종료일', '2026-12-22')
     await userEvent.click(day('월요일'))

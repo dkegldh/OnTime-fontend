@@ -14,6 +14,7 @@ import {
   GROUP_LIMITS,
   initialGroupForm,
   parseWholeNumber,
+  recurringDates,
   toGroupRequest,
   validateGroupForm,
   type GroupFormErrors,
@@ -21,7 +22,7 @@ import {
 } from '../lib/groupForm'
 import type { GroupNoticeState } from '../lib/groupNotice'
 import { isPlainEnter } from '../lib/keyboard'
-import { formatLocalDate, formatLocalTime, formatTimeAfter, isLocalDate, seoulTodayString } from '../lib/localDateTime'
+import { formatLocalDate, formatLocalTime, formatTimeAfter, formatWeekdays, isLocalDate, seoulTodayString } from '../lib/localDateTime'
 import { formatWon } from '../lib/money'
 
 /** 약속 만들기. 한 번뿐인 약속과 정기 모임은 일정 칸만 다르고 나머지는 같습니다. */
@@ -108,6 +109,7 @@ export default function CreateGroupPage() {
               {serverError.message}
             </p>
           )}
+          <RecurringSummary values={values} />
           {/* disabled 로 두면 실패했을 때 포커스를 잃습니다. 두 번 제출은 handleSubmit 이 막습니다. */}
           <button type="submit" aria-disabled={createGroup.isPending || undefined} className={primaryAction}>
             {createGroup.isPending ? '만들고 있어요' : '약속 만들기'}
@@ -125,14 +127,31 @@ interface SectionProps {
 }
 
 function TypeField({ value, onChange }: { value: GroupFormValues['type']; onChange: (type: GroupFormValues['type']) => void }) {
+  const hintId = useId()
   return (
-    <fieldset className="min-w-0">
+    <fieldset className="min-w-0" aria-describedby={hintId}>
       <legend className={fieldTitle}>약속 종류</legend>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <RadioOption name="type" label="한 번" checked={value === 'ONE_TIME'} onSelect={() => onChange('ONE_TIME')} />
         <RadioOption name="type" label="정기" checked={value === 'RECURRING'} onSelect={() => onChange('RECURRING')} />
       </div>
+      <p id={hintId} className={`mt-3 ${fieldHint}`}>
+        {value === 'RECURRING' ? '기간 안에 정한 요일마다 만나요.' : '하루만 만나는 약속이에요.'} 만든 뒤에는 종류를 바꿀 수
+        없어요.
+      </p>
     </fieldset>
+  )
+}
+
+/** 되돌릴 수 없는 일정을 만들기 버튼 곁에서 한 번 더 보여줍니다. */
+function RecurringSummary({ values }: { values: GroupFormValues }) {
+  const count = recurringDates(values).length
+  if (count === 0) return null
+  return (
+    <p className="text-pretty text-[15px]">
+      {formatWeekdays(values.daysOfWeek)} <TimeText>{formatLocalTime(values.meetingTime)}</TimeText>, 모두{' '}
+      <TimeText>{count}</TimeText>번이에요. 만든 뒤에는 일정을 바꿀 수 없어요.
+    </p>
   )
 }
 
