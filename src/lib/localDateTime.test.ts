@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
   formatDateTime,
   formatLocalDate,
   formatLocalTime,
@@ -8,6 +9,7 @@ import {
   formatTimeAfter,
   formatWeekdays,
   isLocalDate,
+  listWeekdayDates,
   seoulTodayString,
 } from './localDateTime'
 
@@ -132,5 +134,32 @@ describe('formatRelativeInstant', () => {
     expect(formatRelativeInstant('2026-12-17T14:59:00Z', now)).toBe('오늘')
     expect(formatRelativeInstant('2026-12-17T15:00:00Z', now)).toBe('내일')
     expect(formatRelativeInstant('언젠가', now)).toBeNull()
+  })
+})
+
+describe('listWeekdayDates', () => {
+  it('시작일과 종료일을 포함해 고른 요일의 날짜만 뽑는다', () => {
+    expect(listWeekdayDates('2026-12-28', '2027-01-06', ['MON', 'WED'])).toEqual([
+      '2026-12-28',
+      '2026-12-30',
+      '2027-01-04',
+      '2027-01-06',
+    ])
+    expect(listWeekdayDates('2026-12-28', '2026-12-28', ['MON'])).toEqual(['2026-12-28'])
+    expect(listWeekdayDates('2026-12-28', '2027-03-27', ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])).toHaveLength(90)
+  })
+
+  it('고른 요일이 없거나 순서·형식이 맞지 않으면 비어 있다', () => {
+    expect(listWeekdayDates('2026-12-28', '2026-12-29', ['SUN'])).toEqual([])
+    expect(listWeekdayDates('2026-12-29', '2026-12-28', ['MON', 'TUE'])).toEqual([])
+    expect(listWeekdayDates('', '2026-12-28', ['MON'])).toEqual([])
+  })
+})
+
+describe('addDays', () => {
+  it('달과 해를 넘기고 윤년을 지킨다', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29')
+    expect(addDays('', 1)).toBe('')
   })
 })

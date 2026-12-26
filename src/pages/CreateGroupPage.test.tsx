@@ -278,3 +278,144 @@ describe('서버 에러', () => {
     expect(keys[0]).not.toBe(keys[1])
   })
 })
+
+describe('정기 모임', () => {
+  const day = (name: string) => screen.getByRole('checkbox', { name })
+  const setDate = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+  /** 12월 21일(월)부터 1월 8일(금)까지 월·수 19:00 → 6번 */
+  async function fillRecurring({ start = '2026-12-21', end = '2027-01-08', time = '19:00', days = ['수요일', '월요일'] } = {}) {
+    await userEvent.click(screen.getByRole('radio', { name: '정기' }))
+    for (const name of days) await userEvent.click(day(name))
+    setDate('만나는 시각', time)
+    setDate('시작일', start)
+    setDate('종료일', end)
+  }
+
+  async function fillCommon() {
+    await userEvent.type(field('약속 이름'), '스터디')
+    await userEvent.type(field('장소 검색'), '코엑스{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: /코엑스/ }))
+    await userEvent.type(field('지각 벌금'), '3000')
+  }
+
+  it('요일·기간을 보내 만들고, 상세와 회차 목록에 고른 일정이 나온다', async () => {
+    const requests = captureCreates()
+    await openPage()
+    await fillCommon()
+    await fillRecurring()
+    expect(screen.getByText(/번 만나요/)).toHaveTextContent('매주 월·수 19:00에 모두 6번 만나요.')
+    expect(screen.getByText(/첫 약속:/)).toHaveTextContent('첫 약속: 12월 21일 (월)')
+    expect(screen.getByText(/마지막 약속:/)).toHaveTextContent('마지막 약속: 2027년 1월 6일 (수)')
+    expect(screen.getByLabelText('종료일')).toHaveAccessibleDescription(expect.stringContaining('2027년 3월 20일 (토)까지예요.'))
+    // 만들기 버튼 곁에서도 되돌릴 수 없는 일정을 다시 보여줍니다.
+    expect(screen.getByText(/번이에요/)).toHaveTextContent(
+      '매주 월·수 19:00, 모두 6번이에요. 만든 뒤에는 일정을 바꿀 수 없어요.',
+    )
+    await submit()
+
+    expect(await screen.findByText(/약속을 만들었어요/)).toBeInTheDocument()
+    expect(requests[0].body).toEqual({
+      ...savedRequest,
+      type: 'RECURRING',
+      name: '스터디',
+      startDate: '2026-12-21',
+      endDate: '2027-01-08',
+      daysOfWeek: ['MON', 'WED'],
+    })
+    expect(screen.getByRole('region', { name: '일정과 장소' })).toHaveTextContent(
+      '매주 월·수 19:0012월 21일 (월)부터 2027년 1월 8일 (금)까지',
+    )
+    expect(await screen.findByRole('list', { name: '회차' })).toHaveTextContent('12월 21일 (월) 19:00')
+    await userEvent.click(await screen.findByRole('button', { name: '다른 회차 5개 보기' }))
+    expect(screen.getByRole('list', { name: '다음 회차' })).toHaveTextContent('12월 23일 (수) 19:00')
+  })
+
+  it('종류마다 무엇인지와 나중에 바꿀 수 없다는 것을 알려준다', async () => {
+    await openPage()
+    const type = screen.getByRole('group', { name: '약속 종류' })
+    expect(type).toHaveAccessibleDescription('하루만 만나는 약속이에요. 만든 뒤에는 종류를 바꿀 수 없어요.')
+    await userEvent.click(screen.getByRole('radio', { name: '정기' }))
+    expect(type).toHaveAccessibleDescription('기간 안에 정한 요일마다 만나요. 만든 뒤에는 종류를 바꿀 수 없어요.')
+  })
+
+  it('종류를 바꿔도 입력이 남고, 한 번으로 만들면 기간과 요일을 보내지 않는다', async () => {
+    const requests = captureCreates()
+    await openPage()
+    await fillCommon()
+    await fillRecurring()
+    await userEvent.click(screen.getByRole('radio', { name: '한 번' }))
+    expect(field('약속 이름')).toHaveValue('스터디')
+    expect(field('지각 벌금')).toHaveValue('3000')
+    expect(screen.getByLabelText('약속 날짜')).toHaveValue('2026-12-21')
+    expect(screen.queryByRole('checkbox', { name: '월요일' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '정기' }))
+    expect(day('월요일')).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: '한 번' }))
+    await submit()
+    await screen.findByText(/약속을 만들었어요/)
+    expect(requests[0].body).toEqual({ ...savedRequest, name: '스터디', startDate: '2026-12-21' })
+  })
+
+  it('빈 채로 제출하면 요일·시각·기간마다 안내한다', async () => {
+    const requests = captureCreates()
+    await openPage()
+    await fillCommon()
+    await userEvent.click(screen.getByRole('radio', { name: '정기' }))
+    await submit()
+
+    expect(day('월요일')).toHaveFocus()
+    expect(screen.getByRole('group', { name: '요일' })).toHaveAccessibleDescription('요일을 하나 이상 골라 주세요.')
+    expect(screen.getByLabelText('만나는 시각')).toHaveAccessibleDescription('시각을 골라 주세요.')
+    expect(screen.getByLabelText('시작일')).toHaveAccessibleDescription(expect.stringContaining('시작일을 골라 주세요.'))
+    expect(screen.getByLabelText('종료일')).toHaveAccessibleDescription(expect.stringContaining('종료일을 골라 주세요.'))
+    expect(requests).toEqual([])
+  })
+
+  it('오늘이 들어 있으면 오늘 약속이 빠질 수 있다고 알리고, 서버가 만들 회차가 없다고 하면 요일과 기간에 보여준다', async () => {
+    await openPage()
+    await fillCommon()
+    // 오늘(목) 12:00 정각은 이미 지난 것으로 봅니다.
+    await fillRecurring({ start: '2026-12-17', end: '2026-12-17', time: '12:00', days: ['목요일'] })
+    expect(screen.getByText(/만들 때 오늘/)).toHaveTextContent('만들 때 오늘 12:00이 지났으면 만들 수 없어요.')
+    await submit()
+
+    const message = '기간 안에 고른 요일의 약속이 없어요. 기간이나 요일을 바꿔 주세요.'
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '요일' })).toHaveAccessibleDescription(message)
+    expect(screen.getByLabelText('종료일')).toHaveAccessibleDescription(expect.stringContaining(message))
+    await waitFor(() => expect(day('월요일')).toHaveFocus())
+
+    setDate('종료일', '2026-12-24')
+    expect(screen.queryByText(message)).not.toBeInTheDocument()
+    expect(screen.getByText(/만들 때 오늘/)).toHaveTextContent('오늘 약속은 빠져요.')
+    await submit()
+    // 지난 오늘 회차는 빼고 24일만 만듭니다.
+    expect(await screen.findByText(/약속을 만들었어요/)).toBeInTheDocument()
+    expect(db.groups[0].nextMeetingAt).toBe('2026-12-24T03:00:00.000Z')
+  })
+
+  it('제출하기 전에도 만들 수 없는 기간이면 횟수 대신 까닭을 알린다', async () => {
+    await openPage()
+    await fillRecurring({ end: '2027-03-21' })
+    expect(screen.getByText(/까지 고를 수 있어요/)).toHaveTextContent('종료일은 2027년 3월 20일 (토)까지 고를 수 있어요.')
+    expect(screen.queryByText(/번 만나요|번이에요/)).not.toBeInTheDocument()
+
+    setDate('종료일', '2026-12-22')
+    await userEvent.click(day('월요일'))
+    expect(screen.getByText('이 기간에는 고른 요일이 없어요.')).toBeInTheDocument()
+  })
+
+  it('시작일이 지났다고 하면 시작일에 서버 문구를 보여준다', async () => {
+    await openPage()
+    await fillCommon()
+    await fillRecurring({ start: '2026-12-16' })
+    await submit()
+    await waitFor(() => expect(screen.getByLabelText('시작일')).toHaveFocus())
+    expect(screen.getByLabelText('시작일')).toHaveAccessibleDescription(
+      expect.stringContaining('약속 시간은 지금 이후로 정해 주세요.'),
+    )
+    expect(screen.getByLabelText('종료일')).not.toHaveAttribute('aria-invalid')
+  })
+})

@@ -103,12 +103,36 @@ export function formatTimeAfter(value: string, minutes: number): string | null {
   return total >= DAY_MINUTES ? `다음 날 ${time}` : time
 }
 
-const WEEKDAY_LABELS = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' } as const
+export const weekdayLabel = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' } as const
+
+export type Weekday = keyof typeof weekdayLabel
+
+export const WEEKDAYS_FROM_MONDAY: readonly Weekday[] = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+
+const fromUtcDay = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
+
+/** 날짜에 일수를 더합니다: `2026-12-31` + 1 → `2027-01-01`. 형식이 맞지 않으면 받은 값을 그대로 돌려줍니다. */
+export function addDays(value: string, days: number): string {
+  const parts = parseLocalDate(value)
+  return parts ? fromUtcDay(toUtcDay(parts) + days) : value
+}
+
+/** 시작일부터 종료일까지(둘 다 포함) 고른 요일의 날짜. 형식이 맞지 않으면 빈 목록 */
+export function listWeekdayDates(startDate: string, endDate: string, days: readonly Weekday[]): string[] {
+  const [start, end] = [parseLocalDate(startDate), parseLocalDate(endDate)]
+  if (!start || !end) return []
+  const dates: string[] = []
+  for (let day = toUtcDay(start); day <= toUtcDay(end); day++) {
+    // 1970-01-01 은 목요일(월요일부터 셌을 때 3)입니다.
+    if (days.includes(WEEKDAYS_FROM_MONDAY[(day + 3) % 7])) dates.push(fromUtcDay(day))
+  }
+  return dates
+}
 
 /** 정기 모임 요일: `['MON', 'WED']` → `매주 월·수`, 일주일 내내면 `매일` */
-export function formatWeekdays(days: readonly (keyof typeof WEEKDAY_LABELS)[]): string {
+export function formatWeekdays(days: readonly Weekday[]): string {
   if (days.length === 7) return '매일'
-  return `매주 ${days.map((day) => WEEKDAY_LABELS[day]).join('·')}`
+  return `매주 ${days.map((day) => weekdayLabel[day]).join('·')}`
 }
 
 const seoulDateTime = new Intl.DateTimeFormat('en-CA', {
