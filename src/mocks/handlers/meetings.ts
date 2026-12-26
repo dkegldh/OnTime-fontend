@@ -14,7 +14,7 @@ type MeetingPage = components['schemas']['CursorResponseMeetingSummary']
 const DEFAULT_SIZE = 20
 
 /** 그룹의 회차. 없는 그룹이면 null */
-function meetingsOf(groupId: number): MeetingDetailResponse[] | null {
+export function meetingsOf(groupId: number): MeetingDetailResponse[] | null {
   const group = db.groups.find(({ id }) => id === groupId)
   if (!group) return null
   const created = db.createdGroups.get(groupId)

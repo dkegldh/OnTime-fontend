@@ -5,6 +5,7 @@ import { useGroupMeetings } from '../hooks/useGroupMeetings'
 import { attendanceLabel, meetingStatusLabel, pickCurrentMeetings } from '../lib/attendance'
 import { formatDateTime } from '../lib/localDateTime'
 import { secondaryAction } from './actionStyles'
+import { Chevron } from './Chevron'
 import { TimeText } from './TimeText'
 
 function MeetingRow({ meeting, title }: { meeting: MeetingSummary; title?: string }) {
@@ -30,9 +31,7 @@ function MeetingRow({ meeting, title }: { meeting: MeetingSummary; title?: strin
             , {meeting.myStatus ? `나는 ${attendanceLabel[meeting.myStatus]}` : '내 참석 기록 없음'}
           </span>
         </span>
-        <svg viewBox="0 0 20 20" className="size-5 shrink-0 text-ink-soft" fill="none" aria-hidden="true">
-          <path d="m7.5 4.5 5.5 5.5-5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Chevron />
       </Link>
     </li>
   )

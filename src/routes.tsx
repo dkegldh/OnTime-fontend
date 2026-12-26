@@ -3,6 +3,7 @@ import { AppLayout } from './components/AppLayout'
 import { RequireAuth } from './components/RequireAuth'
 import { RouteError } from './components/RouteError'
 import CreateGroupPage from './pages/CreateGroupPage'
+import FinesPage from './pages/FinesPage'
 import GroupDetailPage from './pages/GroupDetailPage'
 import HomePage from './pages/HomePage'
 import JoinGroupPage from './pages/JoinGroupPage'
@@ -40,6 +41,8 @@ export function createAppRoutes({ protectedRoutes = [], publicRoutes = [] }: Ext
                 { path: 'groups/new', element: <CreateGroupPage /> },
                 { path: 'groups/join', element: <JoinGroupPage /> },
                 { path: 'groups/:groupId', element: <GroupDetailPage /> },
+                { path: 'groups/:groupId/fines', element: <FinesPage /> },
+                { path: 'groups/:groupId/fines/:userId', element: <FinesPage /> },
                 { path: 'meetings/:meetingId', element: <MeetingDetailPage /> },
                 { path: 'onboarding/nickname', element: <NicknameSetupPage /> },
               ],

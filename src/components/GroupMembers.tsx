@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { GroupMember } from '../api/groups'
+import { useFocusNewRow } from '../hooks/useFocusNewRow'
 import { useGroupMembers } from '../hooks/useGroupMembers'
 import { secondaryAction } from './actionStyles'
 
@@ -26,17 +27,8 @@ function MemberRow({ member }: { member: GroupMember }) {
 export function GroupMembers({ groupId }: { groupId: number }) {
   const members = useGroupMembers(groupId)
   const listRef = useRef<HTMLUListElement>(null)
-  /** 더 보기를 누를 때의 멤버 수 = 새로 붙을 첫 줄의 위치 */
-  const firstNewIndex = useRef<number | null>(null)
   const count = members.data?.length ?? 0
-
-  // 마지막 페이지를 받으면 누른 버튼이 사라지므로, 새로 붙은 첫 멤버로 포커스를 옮깁니다.
-  useEffect(() => {
-    const index = firstNewIndex.current
-    if (index === null || count <= index) return
-    firstNewIndex.current = null
-    if (!members.hasNextPage) (listRef.current?.children[index] as HTMLElement | undefined)?.focus()
-  }, [count, members.hasNextPage])
+  const markMore = useFocusNewRow(listRef, count, members.hasNextPage)
 
   return (
     <section aria-labelledby="members-title" className="flex flex-col gap-3">
@@ -70,7 +62,7 @@ export function GroupMembers({ groupId }: { groupId: number }) {
           type="button"
           onClick={() => {
             if (members.isFetchingNextPage) return
-            firstNewIndex.current = count
+            markMore()
             void members.fetchNextPage()
           }}
           aria-disabled={members.isFetchingNextPage || undefined}
