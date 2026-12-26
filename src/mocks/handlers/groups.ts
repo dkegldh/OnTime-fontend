@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw'
 import type { components } from '../../api/generated/schema'
 import { createMockGroupDetail, createMockMembers } from '../data/groupDetails'
 import { nextMeetingOf } from '../data/groups'
+import { meetingTimesOf } from '../data/meetings'
+import { addDays, seoulTodayString, WEEKDAYS_FROM_MONDAY } from '../../lib/localDateTime'
 import { db } from '../db'
 import { errorResponse, requireAuth, type ErrorResponse } from '../responses'
 
@@ -26,7 +28,7 @@ const inRange = (value: number | null | undefined, min: number, max: number) =>
 const hasLength = (value: string | null | undefined, max: number) =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max
 
-/** 백엔드 생성 규칙(일회성). 어기면 백엔드처럼 `필드 이름: 안내 문구`, 맞으면 null */
+/** 백엔드 생성 규칙. 어기면 백엔드처럼 `필드 이름: 안내 문구`, 맞으면 null */
 function findInvalidField(body: CreateMeetingGroupRequest): string | null {
   if (!hasLength(body.name, 30)) return 'name: 이름을 1~30자로 입력해 주세요.'
   if (!hasLength(body.placeName, 50)) return 'placeName: 장소 이름을 1~50자로 입력해 주세요.'
@@ -37,6 +39,13 @@ function findInvalidField(body: CreateMeetingGroupRequest): string | null {
   if (!inRange(body.arrivalRadiusM, 50, 1000)) return 'arrivalRadiusM: 50~1000 사이로 입력해 주세요.'
   if (body.absentAfterMinutes <= body.graceMinutes) {
     return 'absentAfterLongerThanGrace: 결석 판정 시간은 유예시간보다 길어야 해요.'
+  }
+  if (body.type === 'RECURRING') {
+    const { startDate, endDate, daysOfWeek } = body
+    if (!endDate || endDate < startDate || endDate > addDays(startDate, 89)) {
+      return 'recurringPeriodValid: 종료일은 시작일부터 90일 안의 날짜로 정해 주세요.'
+    }
+    if (!daysOfWeek?.length) return 'recurringDaysPresent: 요일을 하나 이상 골라 주세요.'
   }
   const fineComplete =
     body.fineType === 'MONEY' ? inRange(body.fineAmount, 1, 1_000_000) : hasLength(body.penaltyText, 100)
@@ -66,7 +75,6 @@ function createdResponse(group: MeetingGroupResponse, replayed: boolean) {
 }
 
 export const groupHandlers = [
-  // 일회성 생성만 흉내 냅니다. 정기 모임은 F4 에서 더합니다.
   http.post<never, CreateMeetingGroupRequest, MeetingGroupResponse | ErrorResponse>(
     '/api/v1/meeting-groups',
     async ({ request }) => {
@@ -91,7 +99,9 @@ export const groupHandlers = [
       if (invalid) return errorResponse(400, 'VALIDATION_FAILED', invalid)
       const meetingAt = Date.parse(`${body.startDate}T${body.meetingTime}:00+09:00`)
       if (Number.isNaN(meetingAt)) return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.')
-      if (meetingAt <= Date.now()) {
+      const recurring = body.type === 'RECURRING'
+      // 정기는 시작일이 오늘(한국 날짜)이면 시각이 지났어도 됩니다.
+      if (recurring ? body.startDate < seoulTodayString() : meetingAt <= Date.now()) {
         return errorResponse(400, 'MEETING_TIME_IN_PAST', '약속 시간은 지금 이후로 정해 주세요.')
       }
 
@@ -99,13 +109,13 @@ export const groupHandlers = [
       const group: MeetingGroupResponse = {
         id: Math.max(0, ...db.groups.map(({ id }) => id)) + 1,
         name: body.name,
-        type: 'ONE_TIME',
+        type: recurring ? 'RECURRING' : 'ONE_TIME',
         placeName: body.placeName,
         latitude: body.latitude,
         longitude: body.longitude,
         startDate: body.startDate,
-        endDate: null,
-        daysOfWeek: null,
+        endDate: recurring ? (body.endDate ?? null) : null,
+        daysOfWeek: recurring ? WEEKDAYS_FROM_MONDAY.filter((day) => body.daysOfWeek?.includes(day)) : null,
         meetingTime: body.meetingTime,
         graceMinutes: body.graceMinutes,
         absentAfterMinutes: body.absentAfterMinutes,
@@ -116,9 +126,17 @@ export const groupHandlers = [
         myRole: 'OWNER',
         createdAt: new Date().toISOString(),
       }
+      const [firstMeeting] = meetingTimesOf(group)
+      if (firstMeeting === undefined) {
+        return errorResponse(
+          400,
+          'NO_MEETING_IN_PERIOD',
+          '기간 안에 고른 요일의 약속이 없어요. 기간이나 요일을 바꿔 주세요.',
+        )
+      }
       const { id, name, type, placeName, startDate, meetingTime, myRole } = group
-      const seed = { id, name, type, placeName, startDate, meetingTime, myRole }
-      db.groups = [{ ...seed, ...nextMeetingOf(seed, Date.now()) }, ...db.groups]
+      const next = { nextMeetingId: id * 100, nextMeetingAt: new Date(firstMeeting).toISOString() }
+      db.groups = [{ id, name, type, placeName, startDate, meetingTime, myRole, ...next }, ...db.groups]
       db.createdGroups.set(id, group)
       if (key !== null) db.createdByKey.set(key, { body: rawBody, group })
       return createdResponse(group, false)
