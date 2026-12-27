@@ -6,6 +6,7 @@ type UserResponse = components['schemas']['UserResponse']
 type MeetingGroupSummary = components['schemas']['MeetingGroupSummary']
 type MeetingGroupResponse = components['schemas']['MeetingGroupResponse']
 type InviteCodeResponse = components['schemas']['InviteCodeResponse']
+type FineLedgerItem = components['schemas']['FineLedgerItem']
 type AttendanceResponse = components['schemas']['AttendanceResponse']
 
 interface MockDb {
@@ -24,6 +25,10 @@ interface MockDb {
   myAttendances: Map<number, AttendanceResponse>
   /** 출발·도착의 `주소 + Idempotency-Key` 별로 처음 성공한 본문과 응답 */
   attendanceByKey: Map<string, { body: string; response: AttendanceResponse }>
+  /** 그룹별로 이번에 기록한 면제와 납부(오래된 순서) */
+  fineRecords: Map<number, FineLedgerItem[]>
+  /** 납부 기록의 `주소 + Idempotency-Key` 별로 처음 성공한 본문과 응답 */
+  paymentByKey: Map<string, { body: string; response: FineLedgerItem }>
   /** 아직 쓰지 않은 실시간 연결 토큰과 회차 번호 */
   eventTickets: Map<string, number>
   session: {
@@ -45,6 +50,8 @@ function createInitialDb(): MockDb {
     friendInvites: createMockFriendInvites(),
     myAttendances: new Map(),
     attendanceByKey: new Map(),
+    fineRecords: new Map(),
+    paymentByKey: new Map(),
     eventTickets: new Map(),
     // 개발 편의를 위해 로그인된 상태로 시작합니다. 새로고침하면 이 상태로 돌아갑니다.
     session: { loggedIn: true, accessToken: null, issuedCount: 0 },

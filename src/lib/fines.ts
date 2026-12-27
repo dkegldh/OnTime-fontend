@@ -1,4 +1,6 @@
+import type { ApiError } from '../api/errors'
 import type { FineLedgerItem, FineType, MemberFineSummary } from '../api/fines'
+import { parseWholeNumber } from './groupForm'
 import { formatDateTime } from './localDateTime'
 import { formatWon } from './money'
 
@@ -65,3 +67,15 @@ export function describeLedgerItem({ type, reason, amount, meetingAt, createdAt 
 export function waivedChargeIds(items: readonly FineLedgerItem[]): ReadonlySet<number> {
   return new Set(items.flatMap(({ refLedgerId }) => (refLedgerId === null ? [] : [refLedgerId])))
 }
+
+/** 적은 금액의 문제. 허용 여부는 서버가 정하고, 여기서는 보내기 전에 알 수 있는 것만 알려줍니다. */
+export function paymentAmountError(input: string, balance: number): string | null {
+  const amount = parseWholeNumber(input)
+  if (amount === null) return '받은 금액을 적어 주세요.'
+  if (amount < 1) return '1원부터 적을 수 있어요.'
+  return amount > balance ? `남은 벌금 ${formatWon(balance)}까지 적을 수 있어요.` : null
+}
+
+/** 요청이 처리됐는지 알 수 없는 실패(응답을 못 받음, 5xx). 중복 방지 저장소가 꺼진 503 은 실행 전에 거절된 것입니다. */
+export const isOutcomeUnknown = ({ fromServer, status, code }: ApiError) =>
+  !fromServer || (status >= 500 && code !== 'IDEMPOTENCY_UNAVAILABLE')

@@ -90,7 +90,7 @@ describe('벌금 그룹', () => {
       '횟수결석 1회매겨진 벌금6,000원면제0원납부−2,000원남은 벌금4,000원',
     )
     const ledger = await findList('내역')
-    expect(rowsOf(ledger)).toEqual(['납부 12월 20일 (일)에 기록 −2,000원', '결석 12월 18일 (금) 약속 6,000원'])
+    expect(rowsOf(ledger)).toEqual(['납부 12월 20일 (일)에 기록 −2,000원', '결석 12월 18일 (금) 약속 6,000원남은 벌금보다 커서 면제할 수 없어요.'])
     // 납부는 회차가 없어 누를 곳이 없습니다.
     expect(within(ledger).getAllByRole('link')).toHaveLength(1)
     expect(screen.getByRole('link', { name: '모두의 벌금' })).toHaveAttribute('href', '/groups/24/fines')

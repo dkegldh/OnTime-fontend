@@ -6,7 +6,9 @@ import { BackLink } from '../components/BackLink'
 import { Chevron } from '../components/Chevron'
 import { FineLedger } from '../components/FineLedger'
 import { LoadError } from '../components/LoadError'
+import { FocusOnMount } from '../components/FocusOnMount'
 import { PageTitle } from '../components/PageTitle'
+import { RecordPayment } from '../components/RecordPayment'
 import { useFineSummary } from '../hooks/useFineSummary'
 import { useGroup } from '../hooks/useGroup'
 import { useMe } from '../hooks/useMe'
@@ -18,7 +20,7 @@ import NotFoundPage from './NotFoundPage'
 /** 더 볼 수 없는 그룹. 다시 불러와도 같으므로 홈으로 보냅니다. */
 const UNAVAILABLE_CODES: ReadonlySet<string> = new Set(['GROUP_NOT_FOUND', 'NOT_GROUP_MEMBER'])
 
-/** 그룹의 벌금: 내 몫, 멤버별 요약, 전체 내역. 주소에 멤버 번호가 있으면 그 멤버의 계산 근거와 내역 */
+/** 그룹의 벌금: 내 몫, 멤버별 요약, 전체 내역. 주소에 멤버 번호가 있으면 그 멤버의 계산 근거와 내역(방장은 면제와 납부 기록) */
 export default function FinesPage() {
   const params = useParams()
   const groupId = parseResourceId(params.groupId)
@@ -29,8 +31,11 @@ export default function FinesPage() {
 
 function Fines({ groupId, userId }: { groupId: number; userId?: number }) {
   const summary = useFineSummary(groupId)
-  // 어느 그룹인지 알려주는 데만 씁니다. 실패해도 벌금은 볼 수 있습니다.
+  // 어느 그룹인지와 내가 방장인지 아는 데 씁니다. 실패해도 벌금은 볼 수 있습니다.
   const group = useGroup(groupId).data
+  /** 열려 있는 동작: 납부 기록 또는 면제할 원장 번호. 주 버튼이 하나만 보이도록 한 번에 하나만 엽니다. */
+  const [active, setActive] = useState<'payment' | number | null>(null)
+  const [forbidden, setForbidden] = useState<string | null>(null)
 
   if (summary.isError && UNAVAILABLE_CODES.has(summary.error.code)) {
     return <LoadError pageTitle="벌금" heading="이 그룹을 볼 수 없어요" error={summary.error} />
@@ -38,6 +43,7 @@ function Fines({ groupId, userId }: { groupId: number; userId?: number }) {
 
   const noun = fineTypeLabel[summary.data?.fineType ?? group?.fineType ?? 'MONEY']
   const member = summary.data?.members.find((one) => one.userId === userId)
+  const canManage = member !== undefined && group?.myRole === 'OWNER' && forbidden === null
   const heading = userId === undefined ? noun : (member?.nickname ?? `멤버 ${noun}`)
 
   return (
@@ -77,7 +83,32 @@ function Fines({ groupId, userId }: { groupId: number; userId?: number }) {
           ) : (
             <p className="text-pretty text-[15px] text-ink-soft">이 그룹에서 찾을 수 없는 멤버예요.</p>
           ))}
-        {(userId === undefined || !summary.data || member) && <FineLedger groupId={groupId} userId={userId} />}
+        {forbidden !== null && <FocusOnMount className="font-semibold">{forbidden}</FocusOnMount>}
+        {canManage && (
+          <RecordPayment
+            groupId={groupId}
+            member={member}
+            open={active === 'payment'}
+            onOpenChange={(open) => setActive(open ? 'payment' : null)}
+            onForbidden={setForbidden}
+          />
+        )}
+        {(userId === undefined || !summary.data || member) && (
+          <FineLedger
+            groupId={groupId}
+            userId={userId}
+            waiving={
+              canManage
+                ? {
+                    balance: member.balance,
+                    openId: typeof active === 'number' ? active : null,
+                    onOpenChange: setActive,
+                    onForbidden: setForbidden,
+                  }
+                : undefined
+            }
+          />
+        )}
       </div>
     </section>
   )

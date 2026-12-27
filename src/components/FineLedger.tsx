@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { FineLedgerItem } from '../api/fines'
 import { useFineLedger } from '../hooks/useFineLedger'
@@ -6,15 +6,25 @@ import { useFocusNewRow } from '../hooks/useFocusNewRow'
 import { describeLedgerItem, waivedChargeIds } from '../lib/fines'
 import { secondaryAction } from './actionStyles'
 import { Chevron } from './Chevron'
+import { WaiveFine } from './WaiveFine'
 
 interface FineLedgerProps {
   groupId: number
   /** 이 멤버의 내역만. 비우면 모두의 내역에 이름을 붙여 보여줍니다. */
   userId?: number
+  /** 방장이 부과를 면제할 수 있게 합니다. 비우면 조회만 합니다. */
+  waiving?: {
+    /** 이 멤버의 남은 벌금 */
+    balance: number
+    /** 확인 단계가 열린 부과의 원장 번호 */
+    openId: number | null
+    onOpenChange: (ledgerId: number | null) => void
+    onForbidden: (message: string) => void
+  }
 }
 
 /** 벌금 내역(최신순). 이 목록만 실패해도 요약은 그대로 보입니다. */
-export function FineLedger({ groupId, userId }: FineLedgerProps) {
+export function FineLedger({ groupId, userId, waiving }: FineLedgerProps) {
   const ledger = useFineLedger(groupId, userId)
   const listRef = useRef<HTMLUListElement>(null)
   const items = ledger.data ?? []
@@ -37,7 +47,19 @@ export function FineLedger({ groupId, userId }: FineLedgerProps) {
       {items.length > 0 && (
         <ul ref={listRef} aria-labelledby="ledger-title" className="divide-y divide-rule border-y border-rule">
           {items.map((item) => (
-            <LedgerRow key={item.id} item={item} waived={waived.has(item.id)} showName={userId === undefined} />
+            <LedgerRow key={item.id} item={item} waived={waived.has(item.id)} showName={userId === undefined}>
+              {waiving && item.type === 'CHARGE' && (
+                <WaiveFine
+                  groupId={groupId}
+                  charge={item}
+                  waived={waived.has(item.id)}
+                  balance={waiving.balance}
+                  open={waiving.openId === item.id}
+                  onOpenChange={(open) => waiving.onOpenChange(open ? item.id : null)}
+                  onForbidden={waiving.onForbidden}
+                />
+              )}
+            </LedgerRow>
           ))}
         </ul>
       )}
@@ -69,7 +91,15 @@ export function FineLedger({ groupId, userId }: FineLedgerProps) {
   )
 }
 
-function LedgerRow({ item, waived, showName }: { item: FineLedgerItem; waived: boolean; showName: boolean }) {
+interface LedgerRowProps {
+  item: FineLedgerItem
+  waived: boolean
+  showName: boolean
+  /** 줄 아래에 붙는 동작 */
+  children?: ReactNode
+}
+
+function LedgerRow({ item, waived, showName, children }: LedgerRowProps) {
   const { title, detail, value } = describeLedgerItem(item)
   const content = (
     <>
@@ -101,6 +131,7 @@ function LedgerRow({ item, waived, showName }: { item: FineLedgerItem; waived: b
           <Chevron />
         </Link>
       )}
+      {children}
     </li>
   )
 }
