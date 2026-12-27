@@ -40,7 +40,20 @@ docker compose up -d && ./gradlew bootRun
 VITE_API_BASE_URL=http://localhost:8080
 ```
 
-프론트 주소는 `http://localhost:5173` 이어야 합니다(백엔드 CORS 와 로그인 후 돌아오는 주소가 이 값으로 설정됨).
+프론트 주소는 `http://localhost:5173` 이어야 합니다(백엔드 CORS 와 로그인 후 돌아오는 주소가 이 값으로 설정됨). `127.0.0.1` 로 열면 안 됩니다.
+
+백엔드를 켜려면 다음이 필요합니다. 값은 셸이나 IDE 실행 설정에만 두고 커밋하지 않습니다.
+
+- Docker 실행. 6379 포트를 쓰는 다른 Redis 가 있으면 백엔드의 Docker Redis 와 충돌할 수 있습니다.
+- 환경 변수 `JWT_SECRET_KEY`(32바이트 이상), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET`
+
+#### 소셜 로그인 확인
+
+1. 구글·카카오 개발자 콘솔에 리다이렉트 주소를 등록합니다: `http://localhost:8080/login/oauth2/code/google`, `http://localhost:8080/login/oauth2/code/kakao`
+2. http://localhost:5173 에서 각 버튼으로 로그인합니다. 처음이면 소셜 닉네임이 채워진 닉네임 설정 화면이, 다시 로그인하면 내 그룹이 나와야 합니다.
+3. 주소에서 `code` 가 사라졌는지, 새로고침해도 로그인이 유지되는지 봅니다.
+4. 동의 화면에서 취소하면 로그인 실패 화면이 나오는지 봅니다.
+5. 로그아웃한 뒤 새로고침하면 로그인 화면이 나오는지 봅니다.
 
 ## 명령
 

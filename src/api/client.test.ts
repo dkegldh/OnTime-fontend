@@ -220,6 +220,35 @@ describe('401 → 재발급 → 재요청', () => {
     expect(reissueCount).toBe(1)
   })
 
+  it('다른 탭이 재발급하는 동안에는 기다렸다가 보낸다 (진 탭의 401 이 이긴 탭의 새 쿠키를 지우지 않게)', async () => {
+    let tail: Promise<unknown> = Promise.resolve()
+    const request = vi.fn((_name: string, callback: () => Promise<unknown>) => {
+      const result = tail.then(callback)
+      tail = result
+      return result
+    })
+    vi.stubGlobal('navigator', { locks: { request } })
+    let finishOtherTab = () => {}
+    void request('ontime:reissue', () => new Promise<void>((resolve) => (finishOtherTab = resolve)))
+    let reissued = 0
+    server.use(
+      http.post(REISSUE, () => {
+        reissued += 1
+        return tokenResponse('access-2')
+      }),
+    )
+
+    const restored = restoreSession()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(reissued).toBe(0)
+
+    finishOtherTab()
+    await expect(restored).resolves.toBe(true)
+    expect(reissued).toBe(1)
+    expect(request.mock.calls.map(([name]) => name)).toEqual(['ontime:reissue', 'ontime:reissue'])
+    vi.unstubAllGlobals()
+  })
+
   it('재발급 401 은 한 번만 다시 시도한다 (다른 탭이 먼저 rotation 한 경우)', async () => {
     setAccessToken('expired')
     let reissueCount = 0

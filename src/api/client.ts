@@ -60,10 +60,19 @@ let refreshInFlight: Promise<boolean> | null = null
  * - 그 밖의 실패(네트워크, 5xx): ApiError 를 던집니다. 로그인 상태는 건드리지 않습니다.
  */
 export function refreshAccessToken(): Promise<boolean> {
-  refreshInFlight ??= reissueWithRetry().finally(() => {
+  refreshInFlight ??= withReissueLock(reissueWithRetry).finally(() => {
     refreshInFlight = null
   })
   return refreshInFlight
+}
+
+/**
+ * 재발급을 탭끼리 차례로 합니다. 리프레시 토큰은 1회용이고 서버가 재발급 401 에 쿠키 삭제를 함께 보내서,
+ * 동시에 재발급하면 진 탭의 응답이 이긴 탭의 새 쿠키까지 지워 모든 탭이 로그아웃됩니다.
+ * Web Locks 가 없으면(https 나 localhost 가 아닌 주소 등) 그냥 보냅니다.
+ */
+function withReissueLock(reissue: () => Promise<boolean>): Promise<boolean> {
+  return 'locks' in navigator ? navigator.locks.request('ontime:reissue', reissue) : reissue()
 }
 
 async function reissueWithRetry(): Promise<boolean> {
