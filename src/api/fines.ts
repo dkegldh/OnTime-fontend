@@ -1,4 +1,4 @@
-import { apiRequest } from './client'
+import { apiCreate, apiRequest } from './client'
 import type { components } from './generated/schema'
 
 export type FineSummary = components['schemas']['FineSummaryResponse']
@@ -29,4 +29,28 @@ export function listFineLedger(
     query: { cursor, userId },
     signal,
   })
+}
+
+export type RecordPaymentRequest = components['schemas']['RecordPaymentRequest']
+
+/** 부과 하나를 전액 면제(방장만). 되돌리는 API 는 없습니다. 응답은 추가된 면제 기록입니다. */
+export async function waiveFine(groupId: number, ledgerId: number): Promise<FineLedgerItem> {
+  const { data } = await apiCreate<FineLedgerItem>(`/api/v1/meeting-groups/${groupId}/fine-ledger/${ledgerId}/waive`)
+  return data
+}
+
+/**
+ * 받은 돈을 납부로 기록(방장만). 실제 결제가 아니고, 되돌리는 API 는 없습니다.
+ * 같은 `idempotencyKey` 로 같은 내용을 다시 보내면 서버가 새로 적지 않고 처음 응답을 돌려줍니다.
+ */
+export async function recordPayment(
+  groupId: number,
+  body: RecordPaymentRequest,
+  idempotencyKey: string,
+): Promise<FineLedgerItem> {
+  const { data } = await apiCreate<FineLedgerItem>(`/api/v1/meeting-groups/${groupId}/fine-ledger/payments`, {
+    body,
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
+  return data
 }
